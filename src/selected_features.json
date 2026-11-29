@@ -1,0 +1,73 @@
+{
+  "chosen_config": "V2+USD",
+  "selected_features": [
+    "mom_lag1",
+    "mom_lag3",
+    "mom_lag12",
+    "mom_roll_mean3",
+    "mom_roll_std6",
+    "item_code",
+    "month_sin",
+    "month_cos",
+    "nat_agro_temp_mean",
+    "nat_heatwave_days_avg",
+    "nat_cold_days_avg",
+    "headline_inf_lag1",
+    "seas_cur",
+    "seas_next",
+    "usd_mom_pct"
+  ],
+  "categorical_features": [
+    "item_code"
+  ],
+  "numeric_features": [
+    "mom_lag1",
+    "mom_lag3",
+    "mom_lag12",
+    "mom_roll_mean3",
+    "mom_roll_std6",
+    "month_sin",
+    "month_cos",
+    "nat_agro_temp_mean",
+    "nat_heatwave_days_avg",
+    "nat_cold_days_avg",
+    "headline_inf_lag1",
+    "seas_cur",
+    "seas_next",
+    "usd_mom_pct"
+  ],
+  "required_features": [
+    "usd_mom_pct"
+  ],
+  "cpi_available_at_forecast_time": false,
+  "needs_new_columns_in_02": [],
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "target_winsor_quantiles": [
+    0.01,
+    0.99
+  ],
+  "cv": {
+    "n_splits": 5,
+    "test_size": 12,
+    "gap": 1,
+    "holdout_months": 24
+  },
+  "beats_noise_in_both_models": [
+    "seas_next",
+    "mom_lag1",
+    "item_code",
+    "seas_cur",
+    "yoy_pct",
+    "mom_lag2",
+    "mom_roll_mean3",
+    "regulated_inflation_mom",
+    "mom_roll_std6",
+    "mom_lag3",
+    "headline_inflation_mom",
+    "month_cos"
+  ]
+}
