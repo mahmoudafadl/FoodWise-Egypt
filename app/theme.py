@@ -1,0 +1,592 @@
+"""Shared FoodWise Egypt Design System (Ink / Lime / Orange) for all Streamlit pages."""
+from __future__ import annotations
+
+import html
+import plotly.graph_objects as go
+import streamlit as st
+
+# ---------- Core Brand Palette (Single Source of Truth) ----------
+INK, INK_2 = "#141414", "#2B2B2B"
+LIME, LIME_SOFT, LIME_DARK = "#D4F25E", "#E9F7A5", "#6F8F00"
+ORANGE, ORANGE_SOFT = "#FF5A1F", "#FFD6C4"
+WHITE = "#FFFFFF"
+GREY_BG, GREY_LINE, GREY_BORDER, GREY_TEXT, GREY_LABEL = (
+    "#F4F4F4",
+    "#E3E3E3",
+    "#DCDCDC",
+    "#8A8A8E",
+    "#6B6B6B",
+)
+
+# Multi-series chart palette derived strictly from Ink / Orange / Lime / Slate
+CHART_PALETTE = [INK, ORANGE, LIME_DARK, "#52525B", "#FF8C5A"]
+
+THEME_CSS = """
+<style>
+/* ---------- Base Canvas & Typography ---------- */
+.stApp, [data-testid="stAppViewContainer"] { background: #F4F4F4; color: #141414; }
+[data-testid="stHeader"] {
+    background: transparent;
+    height: 2.2rem !important;
+    min-height: 2.2rem !important;
+}
+/* Page frame: single source of truth for outer margins on every page. */
+[data-testid="stMainBlockContainer"],
+div.block-container {
+    padding-top: 0.65rem !important;
+    padding-bottom: 1.75rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+    max-width: 1520px;
+}
+@media (max-width: 768px) {
+    [data-testid="stMainBlockContainer"],
+    div.block-container {
+        padding-top: 0.5rem !important;
+        padding-left: 0.9rem !important;
+        padding-right: 0.9rem !important;
+    }
+}
+footer, #MainMenu { visibility: hidden; }
+
+h1, h2, h3, h4 {
+    color: #141414 !important;
+    font-weight: 800 !important;
+    letter-spacing: -.5px;
+}
+h3 { margin-top: .25rem !important; }
+[data-testid="stCaptionContainer"], .stCaption { color: #8A8A8E !important; }
+
+/* ---------- Hero Banner ---------- */
+.hero {
+    background:
+        radial-gradient(circle at 92% 12%, rgba(255,90,31,.45), transparent 38%),
+        radial-gradient(circle at 78% 105%, rgba(212,242,94,.30), transparent 42%),
+        #141414;
+    border-radius: 26px;
+    padding: 1.75rem 2rem;
+    color: #FFFFFF;
+    margin-bottom: 0.95rem;
+}
+.hero.hero-lg {
+    border-radius: 28px;
+    padding: 2.25rem 2.2rem;
+    margin-bottom: 1.25rem;
+}
+.hero .badge {
+    display: inline-block;
+    background: #D4F25E;
+    color: #141414 !important;
+    padding: .32rem .95rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .35px;
+    margin-bottom: 1rem;
+}
+.hero h1 {
+    color: #FFFFFF !important;
+    font-size: 2.55rem;
+    font-weight: 800 !important;
+    letter-spacing: -1px;
+    margin: 0 0 .55rem 0;
+    line-height: 1.1;
+    padding: 0;
+}
+.hero.hero-lg h1 {
+    font-size: 3.2rem;
+    margin-bottom: .7rem;
+}
+.hero h1 span { color: #D4F25E; }
+.hero p {
+    color: rgba(255,255,255,.74) !important;
+    font-size: 1.04rem;
+    max-width: 760px;
+    margin: 0;
+    line-height: 1.65;
+}
+.hero.hero-lg p { font-size: 1.1rem; max-width: 720px; line-height: 1.7; }
+
+/* ---------- Section & Card Headers ---------- */
+.section-title {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #141414;
+    letter-spacing: -.45px;
+    margin: .3rem 0 .2rem 0;
+}
+.section-title.section-title-lg { font-size: 2rem; letter-spacing: -.5px; }
+.section-sub { color: #8A8A8E; font-size: 1.02rem; margin-bottom: 1.2rem; }
+
+.fw-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin: 1.15rem 0 .7rem 0;
+    flex-wrap: wrap;
+}
+.fw-section-head h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 1.4rem !important;
+    font-weight: 800 !important;
+    color: #141414 !important;
+    letter-spacing: -.4px;
+    line-height: 1.2;
+}
+.fw-section-meta {
+    font-size: .84rem;
+    color: #8A8A8E;
+    font-weight: 500;
+}
+
+.fw-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: .75rem;
+}
+.fw-card-title {
+    font-size: 1.22rem;
+    font-weight: 800;
+    color: #141414;
+    letter-spacing: -.35px;
+    line-height: 1.25;
+    margin: 0;
+}
+.fw-card-sub {
+    font-size: .86rem;
+    color: #8A8A8E;
+    margin-top: .22rem;
+    line-height: 1.45;
+}
+.fw-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .28rem .78rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.fw-pill-neutral { background: #F4F4F4; color: #2B2B2B; border: 1px solid #E3E3E3; }
+.fw-pill-lime    { background: #E9F7A5; color: #141414; border: 1px solid #D4F25E; }
+.fw-pill-orange  { background: #FFD6C4; color: #B83200; border: 1px solid #FFB396; }
+.fw-pill-ink     { background: #141414; color: #D4F25E; border: 1px solid #141414; }
+
+/* ---------- Insight Sub-Cards (Macro / Weather notes) ---------- */
+.fw-subcard {
+    background: #F9F9F9;
+    border: 1px solid #E6E6E6;
+    border-left: 4px solid var(--accent, #141414);
+    border-radius: 16px;
+    padding: .95rem 1.1rem;
+    margin-bottom: .7rem;
+    height: 100%;
+    box-sizing: border-box;
+}
+.fw-subcard-meta {
+    font-size: .76rem;
+    font-weight: 700;
+    color: #8A8A8E;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    margin-bottom: .3rem;
+}
+.fw-subcard-title {
+    font-size: .98rem;
+    font-weight: 800;
+    color: #141414;
+    margin-bottom: .3rem;
+    line-height: 1.3;
+}
+.fw-subcard-body {
+    font-size: .86rem;
+    color: #525252;
+    line-height: 1.55;
+}
+
+/* ---------- Cards (st.container(key="fw_card_...") & bordered wrappers) ---------- */
+[class*="st-key-fw_card_"] {
+    background: #FFFFFF !important;
+    border: 1px solid #DCDCDC !important;
+    border-radius: 24px !important;
+    padding: 1.35rem 1.5rem !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+    margin-bottom: .85rem !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #FFFFFF !important;
+    border: 1px solid #DCDCDC !important;
+    border-radius: 24px !important;
+    padding: 1.25rem 1.45rem !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* ---------- KPI Cards ---------- */
+.kpi {
+    height: 132px;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border: 1px solid #DCDCDC;
+    border-radius: 24px;
+    padding: 1.1rem 1.3rem;
+    margin-bottom: 1.1rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .22rem;
+}
+.kpi-label {
+    font-size: .85rem;
+    font-weight: 600;
+    color: #6B6B6B;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.kpi-label span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.kpi-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+}
+.kpi-value {
+    font-size: 1.72rem;
+    font-weight: 800;
+    color: #141414;
+    line-height: 1.2;
+    letter-spacing: -.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.kpi-sub {
+    font-size: .8rem;
+    color: #8A8A8E;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- Inline Streamlit Metrics ---------- */
+div[data-testid="stMetric"] {
+    background: #F9F9F9;
+    border: 1px solid #E6E6E6;
+    border-radius: 18px;
+    padding: .75rem 1rem;
+}
+div[data-testid="stMetricLabel"] p {
+    color: #6B6B6B !important;
+    font-size: .84rem !important;
+    font-weight: 600 !important;
+}
+div[data-testid="stMetricValue"] {
+    color: #141414 !important;
+    font-weight: 800 !important;
+    letter-spacing: -.4px;
+}
+div[data-testid="stMetricDelta"] { color: #8A8A8E !important; font-size: .8rem !important; }
+
+/* ---------- Alerts (st.info / st.warning / st.success) ---------- */
+div[data-testid="stAlert"] { border-radius: 18px !important; }
+div[data-testid="stAlertContainer"] {
+    border-radius: 18px !important;
+    border: 1px solid #D4F25E !important;
+    background: #E9F7A5 !important;
+}
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]),
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
+    background: #FFD6C4 !important;
+    border: 1px solid #FF5A1F !important;
+}
+div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
+    background: #E9F7A5 !important;
+    border: 1px solid #141414 !important;
+}
+div[data-testid="stAlert"] * { color: #141414 !important; }
+
+/* ---------- Buttons ---------- */
+div[data-testid="stDownloadButton"] button {
+    background: #141414 !important;
+    border: 1px solid #141414 !important;
+    border-radius: 999px !important;
+    padding: .68rem 1.25rem !important;
+    transition: background .2s ease, border-color .2s ease;
+}
+div[data-testid="stDownloadButton"] button * { color: #D4F25E !important; font-weight: 700 !important; }
+div[data-testid="stDownloadButton"] button:hover {
+    background: #FF5A1F !important;
+    border-color: #FF5A1F !important;
+}
+div[data-testid="stDownloadButton"] button:hover * { color: #FFFFFF !important; }
+
+div.stButton > button {
+    background: #FFFFFF;
+    border: 1px solid #DCDCDC;
+    border-radius: 999px;
+    padding: .55rem 1.1rem;
+    transition: background .2s ease, border-color .2s ease;
+}
+div.stButton > button * { color: #141414 !important; font-weight: 600; }
+div.stButton > button:hover {
+    background: #D4F25E;
+    border-color: #D4F25E;
+}
+
+div.stButton > button[kind="primary"] {
+    background: #141414 !important;
+    border: 1px solid #141414 !important;
+}
+div.stButton > button[kind="primary"] * { color: #D4F25E !important; font-weight: 700 !important; }
+div.stButton > button[kind="primary"]:hover {
+    background: #FF5A1F !important;
+    border-color: #FF5A1F !important;
+}
+div.stButton > button[kind="primary"]:hover * { color: #FFFFFF !important; }
+
+/* ---------- Segmented Controls (st.segmented_control) ---------- */
+div[data-testid="stButtonGroup"] {
+    background: #F4F4F4;
+    border: 1px solid #E3E3E3;
+    border-radius: 999px;
+    padding: 3px;
+}
+div[data-testid="stButtonGroup"] button {
+    border-radius: 999px !important;
+    border: none !important;
+    font-size: .82rem !important;
+    font-weight: 600 !important;
+    color: #2B2B2B !important;
+    transition: background .18s ease, color .18s ease;
+}
+div[data-testid="stButtonGroup"] button[aria-checked="true"],
+div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] {
+    background: #141414 !important;
+    color: #D4F25E !important;
+    font-weight: 700 !important;
+}
+div[data-testid="stButtonGroup"] button[aria-checked="true"] *,
+div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] * {
+    color: #D4F25E !important;
+}
+
+/* ---------- Inputs, Selects & Multiselect Tags ---------- */
+div[data-baseweb="select"] > div,
+div[data-testid="stNumberInput"] div[data-baseweb="input"] {
+    border-radius: 14px !important;
+    background: #F4F4F4 !important;
+    border: 1px solid #DCDCDC !important;
+    color: #141414 !important;
+}
+div[data-baseweb="select"] > div:focus-within,
+div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within {
+    border-color: #141414 !important;
+    box-shadow: 0 0 0 1px #141414 !important;
+}
+div[data-baseweb="tag"] {
+    background: #141414 !important;
+    color: #D4F25E !important;
+    border-radius: 999px !important;
+}
+div[data-baseweb="tag"] span, div[data-baseweb="tag"] svg { color: #D4F25E !important; }
+div[data-testid="stWidgetLabel"] p {
+    font-weight: 600 !important;
+    color: #141414 !important;
+    font-size: .86rem !important;
+}
+
+/* ---------- Expander & DataFrames ---------- */
+div[data-testid="stExpander"] {
+    background: #FFFFFF;
+    border: 1px solid #DCDCDC !important;
+    border-radius: 20px !important;
+    overflow: hidden;
+    margin-top: .85rem;
+}
+div[data-testid="stExpander"] summary {
+    font-weight: 700 !important;
+    color: #141414 !important;
+}
+div[data-testid="stDataFrame"] {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #EAEAEA;
+}
+
+/* ---------- Footer ---------- */
+.footer-note {
+    text-align: center;
+    color: #8A8A8E;
+    font-size: .85rem;
+    padding: 0.9rem 0 0.4rem 0;
+}
+</style>
+"""
+
+
+def apply_theme(extra_css: str = "") -> None:
+    """Inject the shared FoodWise CSS. Call right after st.set_page_config()."""
+    st.markdown(THEME_CSS, unsafe_allow_html=True)
+    if extra_css:
+        st.markdown(extra_css, unsafe_allow_html=True)
+
+
+def hero(badge: str, title: str, subtitle: str, large: bool = False) -> None:
+    """Dark hero banner. Wrap one word of `title` in <span> to highlight it in lime."""
+    cls = "hero hero-lg" if large else "hero"
+    st.markdown(
+        f"""
+        <div class="{cls}">
+            <div class="badge">{badge}</div>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def page_header(
+    badge: str,
+    title: str,
+    subtitle: str,
+    export_label: str | None = None,
+    export_data: bytes | None = None,
+    export_filename: str | None = None,
+) -> None:
+    """Render the consistent page hero header paired with an optional pill export button."""
+    if export_label and export_data is not None and export_filename:
+        hdr_left, hdr_right = st.columns([5, 1.3], vertical_alignment="center")
+        with hdr_left:
+            hero(badge, title, subtitle)
+        with hdr_right:
+            st.download_button(
+                label=export_label,
+                icon=":material/download:",
+                data=export_data,
+                file_name=export_filename,
+                mime="text/csv",
+                width="stretch",
+            )
+    else:
+        hero(badge, title, subtitle)
+
+
+def card(key: str):
+    """Return a white rounded FoodWise card container styled via st-key-fw_card_*."""
+    return st.container(key=f"fw_card_{key}")
+
+
+def section_header(title: str, meta: str | None = None) -> None:
+    """Render a consistent bold section heading with optional right-aligned metadata."""
+    meta_html = f'<span class="fw-section-meta">{html.escape(meta)}</span>' if meta else ""
+    st.markdown(
+        f'<div class="fw-section-head"><h2>{html.escape(title)}</h2>{meta_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def card_header(
+    title: str,
+    subtitle: str | None = None,
+    badge: str | None = None,
+    badge_variant: str = "neutral",
+) -> None:
+    """Render a consistent card title, optional subtitle, and optional pill badge."""
+    sub_html = f'<div class="fw-card-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    badge_html = (
+        f'<span class="fw-pill fw-pill-{badge_variant}">{html.escape(badge)}</span>'
+        if badge
+        else ""
+    )
+    st.markdown(
+        f"""
+        <div class="fw-card-head">
+            <div>
+                <div class="fw-card-title">{html.escape(title)}</div>
+                {sub_html}
+            </div>
+            {badge_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def insight_card(meta: str, title: str, body: str, accent: str = INK) -> None:
+    """Render a clean sub-card for macro highlights and weather observations."""
+    st.markdown(
+        f"""
+        <div class="fw-subcard" style="--accent:{accent}">
+            <div class="fw-subcard-meta">{html.escape(meta)}</div>
+            <div class="fw-subcard-title">{html.escape(title)}</div>
+            <div class="fw-subcard-body">{html.escape(body)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def kpi(col, label: str, value, sub: str, dot: str = INK, help: str | None = None) -> None:
+    """White KPI card with a colored dot (same style as the main Dashboard)."""
+    tip = f' title="{html.escape(help)}"' if help else ""
+    safe_sub = html.escape(str(sub))
+    safe_label = html.escape(str(label))
+    safe_val = html.escape(str(value))
+    col.markdown(
+        f"""
+        <div class="kpi"{tip}>
+            <div class="kpi-label"><span class="kpi-dot" style="background:{dot}"></span><span>{safe_label}</span></div>
+            <div class="kpi-value">{safe_val}</div>
+            <div class="kpi-sub" title="{safe_sub}">{safe_sub}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def style_chart(
+    fig: go.Figure,
+    height: int | None = None,
+    show_legend: bool | None = None,
+) -> go.Figure:
+    """Apply the unified FoodWise white-card Plotly styling to any figure."""
+    layout_kwargs: dict = dict(
+        paper_bgcolor=WHITE,
+        plot_bgcolor=WHITE,
+        font=dict(color=INK, size=12),
+        hoverlabel=dict(bgcolor=INK, font=dict(color=WHITE)),
+    )
+    if height is not None:
+        layout_kwargs["height"] = height
+    if show_legend is not None:
+        layout_kwargs["showlegend"] = show_legend
+    fig.update_layout(**layout_kwargs)
+    fig.update_xaxes(
+        tickfont=dict(color=GREY_LABEL, size=11),
+        title_font=dict(color=INK, size=12),
+    )
+    fig.update_yaxes(
+        gridcolor="#EAEAEA",
+        tickfont=dict(color=GREY_LABEL, size=11),
+        title_font=dict(color=INK, size=12),
+    )
+    return fig
+
+
+def footer(text: str = "FoodWise Egypt • Food Price Intelligence Platform") -> None:
+    """Render the shared page footer."""
+    st.markdown(f'<div class="footer-note">{html.escape(text)}</div>', unsafe_allow_html=True)
