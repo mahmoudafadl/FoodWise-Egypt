@@ -20,56 +20,162 @@ SIDEBAR_CSS = """
     display: none !important;
 }
 
-/* ---------- Sidebar Background ---------- */
+/* ---------- Sidebar Shell, Width & Viewport Layout ---------- */
 section[data-testid="stSidebar"] {
     background: #141414;
     border-right: 1px solid #2B2B2B;
 }
 
+section[data-testid="stSidebar"][aria-expanded="true"] {
+    width: 272px !important;
+    min-width: 260px !important;
+    max-width: 288px !important;
+    flex-shrink: 0 !important;
+}
+
+[data-testid="stMain"] {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    position: relative;
+    padding: 0.75rem 1rem 0.9rem 1rem !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+/* Position collapse (<<) button inline on the same row as the FoodWise logo */
+section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
+    position: absolute !important;
+    top: 0.75rem !important;
+    right: 1rem !important;
+    left: auto !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 20 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #A0A0A5 !important;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button:hover {
+    background: #2B2B2B !important;
+    color: #D4F25E !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg {
+    fill: currentColor !important;
+    color: inherit !important;
+}
+
+/* Content column fills the sidebar height so the bottom card can be pinned to the
+   bottom with margin-top:auto. If the screen is too short, content just scrolls. */
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-    padding: 1.5rem 1rem;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 1.65rem);
+    min-height: calc(100dvh - 1.65rem);
 }
 
-/* ---------- Sidebar Spacing ---------- */
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] {
+    flex: 1 1 auto;
+}
+
+/* Pin the bottom card to the bottom of the sidebar */
+section[data-testid="stSidebar"] [data-testid="stLayoutWrapper"]:has(> .st-key-side_card),
+section[data-testid="stSidebar"] .st-key-side_card {
+    margin-top: auto !important;
+}
+
+/* ---------- Sidebar Vertical Flow (Fix Streamlit negative stPageLink margins) ---------- */
 section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
-    gap: .8rem;
+    gap: 0.42rem !important;
 }
 
-/* ---------- Logo ---------- */
+section[data-testid="stSidebar"] [data-testid="stElementContainer"],
+section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(> .stPageLink) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+/* Streamlit gives stMarkdownContainer margin-bottom:-1rem, which shrinks the logo
+   and card-text containers below their real height and makes the next element
+   overlap them. Reset it inside the sidebar only. */
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+    margin-bottom: 0 !important;
+}
+
+/* ---------- Logo Row ---------- */
 .side-logo {
     display: flex;
     align-items: center;
-    gap: .7rem;
-    font-size: 1.6rem;
+    gap: 0.6rem;
+    min-height: 36px;
+    padding-right: 2.35rem;
+    font-size: 1.32rem;
     font-weight: 800;
     color: #FFFFFF;
-    letter-spacing: -.5px;
-    margin: .2rem 0 1.8rem .3rem;
+    letter-spacing: -0.4px;
+    margin: 0 0 1.2rem 0;
+    white-space: nowrap;
 }
 
 .side-logo-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     background: #D4F25E;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.3rem;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+/* Reset active wrapper container so active button matches inactive spacing */
+section[data-testid="stSidebar"] [class*="st-key-nav_active_"] {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
 }
 
 /* ---------- Navigation Tabs ---------- */
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] {
     display: flex !important;
     align-items: center;
+    width: 100% !important;
     background: #2B2B2B !important;
     border: 1px solid #383838 !important;
-    border-radius: 16px !important;
-    padding: .85rem 1.1rem !important;
-    min-height: 54px;
-    gap: .8rem;
-    margin-bottom: 14px !important;
-    transition: all .2s ease;
+    border-radius: 12px !important;
+    padding: 0.5rem 0.875rem !important;
+    min-height: 40px !important;
+    gap: 0.6rem;
+    margin: 0 !important;
+    transition: all 0.2s ease;
     box-sizing: border-box;
 }
 
@@ -77,16 +183,20 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] {
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] * {
     color: #FFFFFF !important;
     font-weight: 500;
-    font-size: .95rem;
+    font-size: 0.88rem !important;
+    line-height: 1.25 !important;
 }
 
 /* Arrow */
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]::after {
     content: "→";
     margin-left: auto;
+    padding-left: 0.5rem;
     color: #8A8A8E;
-    font-size: 1.1rem;
-    transition: transform .2s ease;
+    font-size: 0.95rem;
+    line-height: 1;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
 }
 
 /* Hover */
@@ -96,7 +206,7 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover {
 }
 
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover::after {
-    transform: translateX(4px);
+    transform: translateX(3px);
     color: #D4F25E;
 }
 
@@ -120,16 +230,18 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-curren
 section[data-testid="stSidebar"] [class*="st-key-nav_active_"] a[data-testid="stPageLink-NavLink"]::after,
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-current="page"]::after {
     content: "↘";
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background: #141414;
     color: #D4F25E !important;
     font-weight: 800;
+    font-size: 0.82rem;
+    padding-left: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: -.3rem -.4rem -.3rem auto;
+    margin: -0.15rem -0.25rem -0.15rem auto;
     transform: none !important;
 }
 
@@ -137,36 +249,45 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-curren
 .st-key-side_card {
     background: #2B2B2B;
     border: 1px solid #3A3A3A;
-    border-radius: 22px;
-    padding: 1.3rem;
+    border-radius: 16px;
+    padding: 0.95rem 1rem !important;
+    box-sizing: border-box;
+}
+
+.st-key-side_card [data-testid="stVerticalBlock"] {
+    gap: 0.55rem !important;
 }
 
 .side-badge-row {
-    text-align: right;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.2rem;
 }
 
 .side-badge {
     display: inline-block;
     background: #D4F25E;
     color: #141414;
-    font-size: .78rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    padding: .25rem .8rem;
+    padding: 0.16rem 0.62rem;
     border-radius: 999px;
 }
 
 .side-card-title {
-    font-size: 1.15rem;
+    font-size: 0.98rem;
     font-weight: 800;
     color: #FFFFFF;
-    margin: .5rem 0 .3rem 0;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.25;
 }
 
 .side-card-desc {
-    font-size: .85rem;
+    font-size: 0.78rem;
     color: #B5B5B5;
-    line-height: 1.55;
-    margin-bottom: .9rem;
+    line-height: 1.42;
+    margin: 0;
+    padding-bottom: 0.3rem;
 }
 
 /* Bottom Card Button */
@@ -175,16 +296,16 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
     background: #D4F25E !important;
     border: none !important;
     border-radius: 999px !important;
-    padding: .7rem 1.2rem !important;
-    min-height: auto;
-    margin-bottom: 0 !important;
+    padding: 0.5rem 0.95rem !important;
+    min-height: 36px !important;
+    margin: 0 !important;
 }
 
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"] *,
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"][aria-current="page"] * {
     color: #141414 !important;
     font-weight: 700 !important;
-    font-size: .9rem;
+    font-size: 0.84rem !important;
 }
 
 /* Bottom Card Arrow */
@@ -196,7 +317,7 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
     background: none;
     margin: 0 0 0 auto;
     color: #141414 !important;
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     display: block;
 }
 
@@ -210,6 +331,38 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
 
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"]:hover::after {
     color: #FFFFFF !important;
+}
+
+/* ---------- Compact Height Responsiveness (Laptop / Shorter Viewports) ---------- */
+@media (max-height: 760px) {
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        padding: 0.5rem 0.9rem 0.65rem 0.9rem !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
+        top: 0.5rem !important;
+        right: 0.9rem !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+        gap: 0.32rem !important;
+    }
+    .side-logo {
+        font-size: 1.22rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .side-logo-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 1rem;
+    }
+    section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] {
+        min-height: 35px !important;
+        padding: 0.36rem 0.8rem !important;
+        border-radius: 10px !important;
+    }
+    .st-key-side_card {
+        padding: 0.75rem 0.85rem !important;
+    }
 }
 
 </style>
@@ -248,21 +401,15 @@ def render_sidebar():
                         path,
                         label=label,
                         icon=icon,
-                        use_container_width=True,
+                        width="stretch",
                     )
             else:
                 st.page_link(
                     path,
                     label=label,
                     icon=icon,
-                    use_container_width=True,
+                    width="stretch",
                 )
-
-        # Spacing before bottom card
-        st.markdown(
-            '<div style="height:8vh"></div>',
-            unsafe_allow_html=True
-        )
 
         # Bottom Card
         with st.container(key="side_card"):
@@ -287,5 +434,5 @@ def render_sidebar():
             st.page_link(
                 "pages/6_Alerts_and_Risk.py",
                 label="View risk alerts",
-                use_container_width=True
+                width="stretch",
             )
