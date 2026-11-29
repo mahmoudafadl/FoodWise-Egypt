@@ -13,14 +13,35 @@ for p in (str(APP_DIR), str(ROOT_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from sidebar import render_sidebar
 from src.predictor import load_model_artifacts
+from theme import (
+    INK,
+    INK_2,
+    LIME,
+    ORANGE,
+    ORANGE_SOFT,
+    WHITE,
+    apply_theme,
+    card,
+    card_header,
+    footer,
+    hero,
+    kpi,
+    page_header,
+    section_header,
+    style_chart,
+)
 from utils import load_master_data
 
 st.set_page_config(
     page_title="Alerts & Risk | FoodWise Egypt",
     page_icon="🚨",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+apply_theme()
+render_sidebar()
 
 Z_ANOMALY_THRESHOLD = 2.0
 HIGH_MOM_THRESHOLD = 5.0
@@ -50,7 +71,6 @@ def prepare_alerts_data(raw_df: pd.DataFrame) -> pd.DataFrame:
 
     def _classify_row(row: pd.Series) -> tuple[str, int, str]:
         mom = row["mom_pct"]
-        z_val = row["z_score"]
         is_anom = bool(row["is_anomaly"]) if pd.notna(row["is_anomaly"]) else False
 
         if pd.isna(mom):
@@ -93,10 +113,10 @@ def prepare_alerts_data(raw_df: pd.DataFrame) -> pd.DataFrame:
 def render_risk_distribution_bar(low_n: int, med_n: int, high_n: int) -> go.Figure:
     """Render a single horizontal stacked bar showing Low / Medium / High distribution."""
     fig = go.Figure()
-    for name, count, color in [
-        ("Low Risk", low_n, "#6E9A7A"),
-        ("Medium Risk", med_n, "#C9A45C"),
-        ("High Risk", high_n, "#B86B62"),
+    for name, count, color, text_color in [
+        ("Low Risk", low_n, LIME, INK),
+        ("Medium Risk", med_n, ORANGE_SOFT, INK),
+        ("High Risk", high_n, ORANGE, WHITE),
     ]:
         fig.add_trace(
             go.Bar(
@@ -108,7 +128,7 @@ def render_risk_distribution_bar(low_n: int, med_n: int, high_n: int) -> go.Figu
                 text=[str(count) if count > 0 else ""],
                 textposition="inside",
                 insidetextanchor="middle",
-                textfont=dict(color="#FFFFFF", size=12),
+                textfont=dict(color=text_color, size=12, weight="bold"),
                 hovertemplate=f"<b>{name}</b>: %{{x}} commodities<extra></extra>",
             )
         )
@@ -116,13 +136,12 @@ def render_risk_distribution_bar(low_n: int, med_n: int, high_n: int) -> go.Figu
     total = max(low_n + med_n + high_n, 1)
     fig.update_layout(
         barmode="stack",
-        height=72,
         margin=dict(l=0, r=0, t=6, b=6),
         showlegend=False,
         xaxis=dict(visible=False, range=[0, total]),
         yaxis=dict(visible=False),
     )
-    return fig
+    return style_chart(fig, height=72)
 
 
 def render_alert_trend_chart(trend_df: pd.DataFrame) -> go.Figure:
@@ -133,7 +152,7 @@ def render_alert_trend_chart(trend_df: pd.DataFrame) -> go.Figure:
             x=trend_df["date"],
             y=trend_df["high_count"],
             name="High-risk signals",
-            marker_color="#B86B62",
+            marker_color=ORANGE,
             hovertemplate="<b>%{x|%b %Y}</b><br>High-risk signals: <b>%{y}</b><extra></extra>",
         )
     )
@@ -143,14 +162,13 @@ def render_alert_trend_chart(trend_df: pd.DataFrame) -> go.Figure:
             y=trend_df["high_count"],
             name="Trend",
             mode="lines+markers",
-            line=dict(color="#9C7A3C", width=1.8),
-            marker=dict(size=5, color="#9C7A3C"),
+            line=dict(color=INK, width=2.2),
+            marker=dict(size=6, color=INK),
             hoverinfo="skip",
         )
     )
     max_y = max(int(trend_df["high_count"].max()) if not trend_df.empty else 1, 1)
     fig.update_layout(
-        height=290,
         margin=dict(l=12, r=12, t=16, b=12),
         showlegend=False,
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
@@ -161,7 +179,7 @@ def render_alert_trend_chart(trend_df: pd.DataFrame) -> go.Figure:
             zeroline=True,
         ),
     )
-    return fig
+    return style_chart(fig, height=290)
 
 
 def render_anomaly_review_chart(comm_window: pd.DataFrame, commodity_name: str) -> go.Figure:
@@ -173,7 +191,7 @@ def render_anomaly_review_chart(comm_window: pd.DataFrame, commodity_name: str) 
             y=comm_window["price"],
             name=f"{commodity_name} (EGP)",
             mode="lines",
-            line=dict(color="#1E4D3B", width=2.4),
+            line=dict(color=INK, width=2.6, shape="spline", smoothing=0.35),
             hovertemplate="<b>%{x|%b %Y}</b><br>Price: <b>%{y:.2f} EGP</b><extra></extra>",
         )
     )
@@ -187,9 +205,9 @@ def render_anomaly_review_chart(comm_window: pd.DataFrame, commodity_name: str) 
                 name="Z-score anomaly (|Z| ≥ 2.0)",
                 mode="markers",
                 marker=dict(
-                    size=10,
-                    color="#FFFFFF",
-                    line=dict(color="#B42318", width=2.5),
+                    size=11,
+                    color=WHITE,
+                    line=dict(color=ORANGE, width=2.8),
                 ),
                 customdata=anoms[["mom_pct", "z_score"]],
                 hovertemplate=(
@@ -202,14 +220,13 @@ def render_anomaly_review_chart(comm_window: pd.DataFrame, commodity_name: str) 
         )
 
     fig.update_layout(
-        height=290,
         margin=dict(l=12, r=12, t=24, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
         yaxis=dict(title="Price (EGP)", zeroline=False),
     )
-    return fig
+    return style_chart(fig, height=290)
 
 
 # ---------------------------------------------------------------------------
@@ -217,7 +234,11 @@ def render_anomaly_review_chart(comm_window: pd.DataFrame, commodity_name: str) 
 # ---------------------------------------------------------------------------
 raw_df = load_master_data()
 if raw_df.empty:
-    st.title("Alerts & Risk")
+    hero(
+        "⚠️ ANOMALY & RISK MONITORING",
+        "Alerts & <span>Risk</span>",
+        "Monitor unusual price movements and food market risk.",
+    )
     st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
     st.stop()
 
@@ -296,20 +317,14 @@ export_cols = [
 ]
 
 # 1. Header
-st.caption("FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM")
-hdr_l, hdr_r = st.columns([5, 1.2], vertical_alignment="center")
-with hdr_l:
-    st.title("Alerts & Risk")
-    st.caption("Monitor unusual price movements and food market risk.")
-with hdr_r:
-    st.download_button(
-        label="Export alerts",
-        icon=":material/download:",
-        data=exp_latest[export_cols].to_csv(index=False).encode("utf-8"),
-        file_name=f"foodwise_alerts_{st.session_state['ar_end'].strftime('%Y_%m')}.csv",
-        mime="text/csv",
-        width="stretch",
-    )
+page_header(
+    badge="⚠️ ANOMALY & RISK MONITORING",
+    title="Alerts & <span>Risk</span>",
+    subtitle="Monitor unusual price movements and food market risk.",
+    export_label="Export alerts",
+    export_data=exp_latest[export_cols].to_csv(index=False).encode("utf-8"),
+    export_filename=f"foodwise_alerts_{st.session_state['ar_end'].strftime('%Y_%m')}.csv",
+)
 
 # 2. Data & Model Status Banner
 st.warning(
@@ -323,7 +338,7 @@ st.warning(
 )
 
 # 3. Filter Bar
-with st.container(border=True):
+with card("ar_filters"):
     f1, f2, f3, f4, f5, f6 = st.columns([1.15, 1.3, 1.35, 1.1, 1.1, 0.85], vertical_alignment="bottom")
     with f1:
         selected_risk: str = st.selectbox(
@@ -383,11 +398,10 @@ if snapshot_df.empty:
     st.stop()
 
 # 4. Section: Current risk snapshot
-sn_l, sn_r = st.columns([3.5, 1.5], vertical_alignment="bottom")
-with sn_l:
-    st.subheader("Current risk snapshot")
-with sn_r:
-    st.caption(f"{end_date.strftime('%B %Y')} · Prototype rule classifications")
+section_header(
+    "Current risk snapshot",
+    f"{end_date.strftime('%B %Y')} · Prototype rule classifications",
+)
 
 high_snapshot = snapshot_df[snapshot_df["risk_level"] == "High"]
 n_active_alerts = len(high_snapshot)
@@ -398,60 +412,44 @@ n_attention_cats = int(
 )
 n_scope_cats = int(snapshot_df["category_en"].nunique())
 
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    st.metric(
-        label="Active Alerts",
-        value=str(n_active_alerts),
-        delta="High-risk alert signals",
-        delta_color="off",
-        delta_arrow="off",
-        delta_description=f"Latest selected month ({end_date.strftime('%b %Y')})",
-        border=True,
-        height="stretch",
-    )
-with k2:
-    st.metric(
-        label="High-Risk Commodities",
-        value=str(n_high_commodities),
-        delta=f"of {snapshot_df['filter_id'].nunique()} monitored in scope",
-        delta_color="off",
-        delta_arrow="off",
-        delta_description="Rule-based classification · Real CSV",
-        border=True,
-        height="stretch",
-    )
-with k3:
-    st.metric(
-        label="Price Anomalies",
-        value=str(n_anomalies),
-        delta="Rolling 12-mo Z-score flags",
-        delta_color="off",
-        delta_arrow="off",
-        delta_description=f"Threshold |Z| ≥ {Z_ANOMALY_THRESHOLD:.1f}",
-        border=True,
-        height="stretch",
-    )
-with k4:
-    st.metric(
-        label="Categories Requiring Attention",
-        value=str(n_attention_cats),
-        delta="Medium or High risk",
-        delta_color="off",
-        delta_arrow="off",
-        delta_description=f"Out of {n_scope_cats} selected categories",
-        border=True,
-        height="stretch",
-    )
+k1, k2, k3, k4 = st.columns(4, gap="medium")
+kpi(
+    k1,
+    "Active Alerts",
+    str(n_active_alerts),
+    f"High-risk signals · {end_date.strftime('%b %Y')}",
+    ORANGE if n_active_alerts > 0 else LIME,
+)
+kpi(
+    k2,
+    "High-Risk Commodities",
+    str(n_high_commodities),
+    f"of {snapshot_df['filter_id'].nunique()} monitored · Rule-based CSV",
+    ORANGE if n_high_commodities > 0 else LIME,
+)
+kpi(
+    k3,
+    "Price Anomalies",
+    str(n_anomalies),
+    f"Rolling 12-mo Z-score (|Z| ≥ {Z_ANOMALY_THRESHOLD:.1f})",
+    INK,
+)
+kpi(
+    k4,
+    "Categories Requiring Attention",
+    str(n_attention_cats),
+    f"Medium or High · out of {n_scope_cats} categories",
+    INK_2,
+)
 
 # 5. Section: Risk summary
-with st.container(border=True):
-    rs_l, rs_r = st.columns([4, 1.2], vertical_alignment="center")
-    with rs_l:
-        st.subheader("Risk summary")
-        st.caption(f"Commodity distribution in the latest selected month ({end_date.strftime('%B %Y')})")
-    with rs_r:
-        st.caption("PROTOTYPE RULES")
+with card("ar_summary"):
+    card_header(
+        "Risk summary",
+        f"Commodity distribution in the latest selected month ({end_date.strftime('%B %Y')})",
+        badge="PROTOTYPE RULES",
+        badge_variant="orange",
+    )
 
     low_n = int((snapshot_df["risk_level"] == "Low").sum())
     med_n = int((snapshot_df["risk_level"] == "Medium").sum())
@@ -464,31 +462,10 @@ with st.container(border=True):
         config={"displayModeBar": False},
     )
 
-    r1, r2, r3 = st.columns(3)
-    r1.metric(
-        label="Low Risk",
-        value=str(low_n),
-        delta=f"{(low_n / total_n) * 100:.0f}% of scope",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
-    r2.metric(
-        label="Medium Risk",
-        value=str(med_n),
-        delta=f"{(med_n / total_n) * 100:.0f}% of scope",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
-    r3.metric(
-        label="High Risk",
-        value=str(high_n),
-        delta=f"{(high_n / total_n) * 100:.0f}% of scope",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-    )
+    r1, r2, r3 = st.columns(3, gap="medium")
+    kpi(r1, "Low Risk", str(low_n), f"{(low_n / total_n) * 100:.0f}% of scope", LIME)
+    kpi(r2, "Medium Risk", str(med_n), f"{(med_n / total_n) * 100:.0f}% of scope", ORANGE_SOFT)
+    kpi(r3, "High Risk", str(high_n), f"{(high_n / total_n) * 100:.0f}% of scope", ORANGE)
 
     st.caption(
         "Rule uses real monthly % price changes and 12-month rolling Z-score thresholds; "
@@ -496,19 +473,18 @@ with st.container(border=True):
     )
 
 # 6. Section: Alerts table
-with st.container(border=True):
-    at_l, at_r = st.columns([4, 1], vertical_alignment="center")
-    with at_l:
-        st.subheader("Alerts table")
-        st.caption(f"Latest commodity observations ({end_date.strftime('%B %Y')}) and rule-based alert reasons")
-
+with card("ar_table"):
     table_df = snapshot_df.copy()
     if selected_risk != "All risk levels":
         table_df = table_df[table_df["risk_level"] == selected_risk]
     table_df = table_df.sort_values(["risk_rank", "abs_mom_pct"], ascending=[True, False])
 
-    with at_r:
-        st.caption(f"{len(table_df)} rows")
+    card_header(
+        "Alerts table",
+        f"Latest commodity observations ({end_date.strftime('%B %Y')}) and rule-based alert reasons",
+        badge=f"{len(table_df)} ROWS",
+        badge_variant="ink",
+    )
 
     if table_df.empty:
         st.info(f"No commodities match Risk level = '{selected_risk}' in the current scope.")
@@ -551,13 +527,13 @@ with st.container(border=True):
 bot_l, bot_r = st.columns([1.0, 1.0], gap="medium")
 
 with bot_l:
-    with st.container(border=True):
-        tl, tr = st.columns([3.5, 1.3], vertical_alignment="center")
-        with tl:
-            st.subheader("Risk alert trend")
-            st.caption("Number of High-risk signals by month")
-        with tr:
-            st.caption("PROTOTYPE TREND")
+    with card("ar_trend"):
+        card_header(
+            "Risk alert trend",
+            "Number of High-risk signals by month",
+            badge="PROTOTYPE TREND",
+            badge_variant="neutral",
+        )
 
         trend_df = (
             scoped_window.assign(is_high=(scoped_window["risk_level"] == "High").astype(int))
@@ -576,14 +552,14 @@ with bot_l:
         )
 
 with bot_r:
-    with st.container(border=True):
-        pl, pr = st.columns([3.5, 1.3], vertical_alignment="center")
-        with pl:
-            st.subheader("Price anomaly review")
-        with pr:
-            st.caption("Z-SCORE ANOMALY")
+    with card("ar_anomaly"):
+        card_header(
+            "Price anomaly review",
+            None,
+            badge="Z-SCORE ANOMALY",
+            badge_variant="orange",
+        )
 
-        # Default to highest-priority commodity in current filtered table (or snapshot if empty)
         priority_source = table_df if not table_df.empty else snapshot_df.sort_values(
             ["risk_rank", "abs_mom_pct"], ascending=[True, False]
         )
@@ -675,4 +651,4 @@ with st.expander("Alert logic & implementation handoff — Thresholds, gaps & Is
         """
     )
 
-st.caption("FoodWise Egypt · Turning market data into food security insights.")
+footer()

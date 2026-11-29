@@ -11,12 +11,33 @@ if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
 from utils import load_master_data
+from sidebar import render_sidebar
+from theme import (
+    INK,
+    INK_2,
+    LIME,
+    LIME_SOFT,
+    ORANGE,
+    ORANGE_SOFT,
+    apply_theme,
+    card,
+    card_header,
+    footer,
+    hero,
+    kpi,
+    page_header,
+    section_header,
+    style_chart,
+)
 
 st.set_page_config(
     page_title="Market Overview | FoodWise Egypt",
     page_icon="📊",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+apply_theme()
+render_sidebar()
 
 
 def classify_risk(abs_pct: float | None) -> tuple[str, int]:
@@ -93,10 +114,10 @@ def render_trend_chart(series: pd.DataFrame, base_date: pd.Timestamp) -> go.Figu
             y=series["index_val"],
             name=f"Food price index ({base_date.strftime('%b %Y')} = 100)",
             mode="lines+markers",
-            line=dict(color="#1E4D3B", width=2.5),
-            marker=dict(size=6, color="#1E4D3B"),
+            line=dict(color=INK, width=3, shape="spline", smoothing=0.6),
+            marker=dict(size=9, color=ORANGE, line=dict(color="#fff", width=2)),
             fill="tozeroy",
-            fillcolor="rgba(30, 77, 59, 0.10)",
+            fillcolor="rgba(212, 242, 94, 0.35)",
             hovertemplate=(
                 "<b>%{x|%b %Y}</b><br>"
                 f"Index ({base_date.strftime('%b %Y')} = 100): "
@@ -110,22 +131,17 @@ def render_trend_chart(series: pd.DataFrame, base_date: pd.Timestamp) -> go.Figu
     pad = max((y_max - y_min) * 0.25, 2.0)
 
     fig.update_layout(
-        height=300,
         margin=dict(l=12, r=12, t=28, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        xaxis=dict(
-            title=None,
-            showgrid=False,
-            tickformat="%b %Y",
-        ),
+        xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
         yaxis=dict(
             title="Normalized price index",
             range=[max(0.0, y_min - pad), y_max + pad],
             zeroline=False,
         ),
     )
-    return fig
+    return style_chart(fig, height=300)
 
 
 def render_risk_heatmap(
@@ -152,7 +168,6 @@ def render_risk_heatmap(
 
     categories = sorted(df["category_en"].unique(), reverse=True)
     if selected_category != "All categories" and selected_category in categories:
-        # Put selected category at the top of the heatmap for immediate visibility
         categories = [c for c in categories if c != selected_category] + [selected_category]
 
     x_labels = [pd.Timestamp(dt).strftime("%b %Y") for dt in window_dates]
@@ -187,12 +202,11 @@ def render_risk_heatmap(
         text_grid.append(text_row)
         custom_hover.append(hover_row)
 
-    # Discrete colorscale mapped to [-1, 0, 1, 2] -> [-1..2] normalized to [0..1]
     colorscale = [
-        [0.00, "#ECEAE2"], [0.30, "#ECEAE2"],  # -1: N/A
-        [0.31, "#D8EEDB"], [0.58, "#D8EEDB"],  #  0: Low
-        [0.59, "#FBE8B6"], [0.85, "#FBE8B6"],  #  1: Moderate
-        [0.86, "#F8D0CE"], [1.00, "#F8D0CE"],  #  2: High
+        [0.00, "#ECECEC"], [0.30, "#ECECEC"],       # -1: N/A
+        [0.31, LIME_SOFT], [0.58, LIME_SOFT],       #  0: Low
+        [0.59, ORANGE_SOFT], [0.85, ORANGE_SOFT],   #  1: Moderate
+        [0.86, ORANGE], [1.00, ORANGE],             #  2: High
     ]
 
     fig = go.Figure(
@@ -206,7 +220,7 @@ def render_risk_heatmap(
             showscale=False,
             text=text_grid,
             texttemplate="%{text}",
-            textfont=dict(size=11, color="#1F2D26"),
+            textfont=dict(size=11, color=INK),
             customdata=custom_hover,
             hovertemplate="%{customdata}<extra></extra>",
             xgap=4,
@@ -215,12 +229,11 @@ def render_risk_heatmap(
     )
 
     fig.update_layout(
-        height=355,
         margin=dict(l=8, r=8, t=12, b=12),
-        xaxis=dict(side="top", showgrid=False, tickfont=dict(size=11)),
-        yaxis=dict(showgrid=False, tickfont=dict(size=11)),
+        xaxis=dict(side="top", showgrid=False),
+        yaxis=dict(showgrid=False),
     )
-    return fig
+    return style_chart(fig, height=355)
 
 
 def format_movers_table(movers_df: pd.DataFrame) -> pd.DataFrame:
@@ -253,7 +266,7 @@ def format_movers_table(movers_df: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 raw_df = load_master_data()
 if raw_df.empty:
-    st.title("Market Overview")
+    hero("📊 FOOD PRICE INTELLIGENCE", "Market <span>Overview</span>", "A snapshot of food prices and market conditions in Egypt.")
     st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
     st.stop()
 
@@ -302,20 +315,14 @@ export_cols = [
 ]
 
 # 1. Header
-st.caption("FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM")
-hdr_left, hdr_right = st.columns([5, 1.2], vertical_alignment="center")
-with hdr_left:
-    st.title("Market Overview")
-    st.caption("A snapshot of food prices and market conditions in Egypt.")
-with hdr_right:
-    st.download_button(
-        label="Export data",
-        icon=":material/download:",
-        data=export_df[export_cols].to_csv(index=False).encode("utf-8"),
-        file_name=f"foodwise_market_overview_{sel_month_preview.strftime('%Y_%m')}.csv",
-        mime="text/csv",
-        width="stretch",
-    )
+page_header(
+    badge="📊 FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM",
+    title="Market <span>Overview</span>",
+    subtitle="A snapshot of food prices and market conditions in Egypt.",
+    export_label="Export data",
+    export_data=export_df[export_cols].to_csv(index=False).encode("utf-8"),
+    export_filename=f"foodwise_market_overview_{sel_month_preview.strftime('%Y_%m')}.csv",
+)
 
 # 2. Data & Prototype Notice Banner
 st.info(
@@ -327,7 +334,7 @@ st.info(
 )
 
 # 3. Filter Bar
-with st.container(border=True):
+with card("mo_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.3, 1.4, 1.5, 1.1, 0.9], vertical_alignment="bottom")
 
     with f1:
@@ -405,64 +412,47 @@ risk_label, _ = classify_risk(avg_abs_mom)
 cat_word = "category" if n_categories == 1 else "categories"
 
 # 4. Section: The market at a glance
-glance_l, glance_r = st.columns([3, 1.5], vertical_alignment="bottom")
-with glance_l:
-    st.subheader("The market at a glance")
-with glance_r:
-    st.caption(f"{selected_date.strftime('%B %Y')} · CAPMAS master data · Prototype risk rules")
+section_header(
+    "The market at a glance",
+    f"{selected_date.strftime('%B %Y')} · CAPMAS master data · Prototype risk rules",
+)
 
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    st.metric(
-        label="Average Food Price Change (MoM)",
-        value=avg_mom_str,
-        delta=f"Equal-weight mean · {n_comparable} items",
-        delta_color="off",
-        delta_arrow="off",
-        help="Equal-weight mean of commodity-level Month-over-Month % changes in the selected scope.",
-        border=True,
-        height="stretch",
-    )
-with k2:
-    st.metric(
-        label="Number of Commodities Monitored",
-        value=str(n_commodities),
-        delta=f"{n_categories} {cat_word} in selected scope",
-        delta_color="off",
-        delta_arrow="off",
-        help="Count of unique filter_id commodities matching the current filters.",
-        border=True,
-        height="stretch",
-    )
-with k3:
-    st.metric(
-        label="Commodities with Price Increases",
-        value=inc_str,
-        delta=inc_delta,
-        delta_color="off",
-        delta_arrow="off",
-        delta_description=(
-            f"vs. {prev_date.strftime('%b %Y')}" if prev_date is not None else "Earliest month"
-        ),
-        help="Number of commodities with positive MoM price change compared with the previous month.",
-        border=True,
-        height="stretch",
-    )
-with k4:
-    st.metric(
-        label="Market Risk Level",
-        value=risk_label,
-        delta=(
-            f"Rule-based prototype · Avg |MoM| {avg_abs_mom:.1f}%"
-            if avg_abs_mom is not None
-            else "No prior month"
-        ),
-        delta_color="off",
-        delta_arrow="off",
-        help="Rule-based prototype indicator on average |MoM| volatility (Low ≤ 2%, Moderate 2–5%, High > 5%).",
-        border=True,
-        height="stretch",
-    )
+k1, k2, k3, k4 = st.columns(4, gap="medium")
+risk_dot = {"Low": LIME, "Moderate": ORANGE, "High": ORANGE}.get(risk_label, INK_2)
+vs_prev = f" · vs. {prev_date.strftime('%b %Y')}" if prev_date is not None else ""
+
+kpi(
+    k1,
+    "Avg Food Price Change (MoM)",
+    avg_mom_str,
+    f"Equal-weight mean · {n_comparable} items",
+    INK,
+    help="Equal-weight mean of commodity-level Month-over-Month % changes in the selected scope.",
+)
+kpi(
+    k2,
+    "Commodities Monitored",
+    n_commodities,
+    f"{n_categories} {cat_word} in selected scope",
+    LIME,
+    help="Count of unique commodities matching the current filters.",
+)
+kpi(
+    k3,
+    "Commodities with Price Increases",
+    inc_str,
+    f"{inc_delta}{vs_prev}",
+    INK_2,
+    help="Number of commodities with positive MoM price change compared with the previous month.",
+)
+kpi(
+    k4,
+    "Market Risk Level",
+    risk_label,
+    f"Prototype · Avg |MoM| {avg_abs_mom:.1f}%" if avg_abs_mom is not None else "No prior month",
+    risk_dot,
+    help="Rule-based prototype indicator on average |MoM| volatility (Low ≤ 2%, Moderate 2–5%, High > 5%).",
+)
 
 # 5. Section: Overall food price trend
 index_series, base_date = build_price_index_series(
@@ -473,13 +463,12 @@ index_series, base_date = build_price_index_series(
 )
 latest_idx_val = float(index_series["index_val"].iloc[-1]) if not index_series.empty else 100.0
 
-with st.container(border=True):
+with card("mo_trend"):
     tr_left, tr_right = st.columns([4, 1.3], vertical_alignment="center")
     with tr_left:
-        st.subheader("Overall food price trend")
-        st.caption(
-            f"{selected_category} · {selected_commodity} · "
-            f"Equal-weight normalized price index ({base_date.strftime('%b %Y')} = 100)"
+        card_header(
+            "Overall food price trend",
+            f"{selected_category} · {selected_commodity} · Equal-weight normalized price index ({base_date.strftime('%b %Y')} = 100)",
         )
     with tr_right:
         st.metric(
@@ -507,14 +496,15 @@ with st.container(border=True):
 left_col, right_col = st.columns([1.15, 1.0], gap="medium")
 
 with left_col:
-    with st.container(border=True):
+    with card("mo_movers"):
         m_hdr_l, m_hdr_r = st.columns([3.5, 1], vertical_alignment="center")
         with m_hdr_l:
-            st.subheader("Top Price Movers")
+            card_header(
+                "Top Price Movers",
+                f"Largest absolute monthly changes · {selected_date.strftime('%B %Y')} · EGP",
+            )
         with m_hdr_r:
             show_all_movers = st.toggle("Show all", value=False, key="mo_show_all_movers")
-
-        st.caption(f"Largest absolute monthly changes · {selected_date.strftime('%B %Y')} · EGP")
 
         if valid_mom.empty:
             st.info(
@@ -524,12 +514,13 @@ with left_col:
             sorted_movers = valid_mom.sort_values("abs_mom_pct", ascending=False)
             display_movers = sorted_movers if show_all_movers else sorted_movers.head(6)
             formatted_df = format_movers_table(display_movers)
+            dynamic_height = min(340, 48 + len(formatted_df) * 38)
 
             st.dataframe(
                 formatted_df,
                 hide_index=True,
                 width="stretch",
-                height=280 if not show_all_movers else 360,
+                height=dynamic_height,
                 column_config={
                     "Commodity": st.column_config.TextColumn("Commodity"),
                     "Category": st.column_config.TextColumn("Category"),
@@ -547,15 +538,17 @@ with left_col:
             )
 
 with right_col:
-    with st.container(border=True):
-        st.subheader("Market Risk Heatmap")
+    with card("mo_heatmap"):
         hm_scope_note = (
             f"Highlighting {selected_category} (★)"
             if selected_category != "All categories"
             else "All 8 food categories"
         )
-        st.caption(
-            f"Category-level price pressure by month (avg |MoM| volatility · Prototype rules) · {hm_scope_note}"
+        card_header(
+            "Market Risk Heatmap",
+            f"Category-level price pressure by month (avg |MoM| volatility) · {hm_scope_note}",
+            badge="Prototype rules",
+            badge_variant="orange",
         )
 
         st.plotly_chart(
@@ -576,12 +569,12 @@ with right_col:
 with st.expander("How these metrics are calculated — Methodology & dataset fields"):
     st.markdown(
         """
-        - **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`price`, `filter_id`, `filter_en`, `category_en`, `date`) harmonized with CBE macro indicators and regional weather across **57 commodities** and **138 months** (Jan 2015 – Jun 2026).
-        - **Average Food Price Change (MoM)**: Equal-weight mean of commodity-level percentage changes `(price_t - price_{t-1}) / price_{t-1} * 100` within the active filters.
-        - **Overall Food Price Trend**: Each commodity in scope is indexed to `100` at the start of the 12-month lookback window (`price_t / price_base * 100`) and then averaged across commodities, preventing high-priced items from dominating low-priced items.
-        - **Top Price Movers**: Commodities ranked descending by absolute monthly percentage change `|MoM %|`.
-        - **Market Risk Level & Heatmap (Prototype / Mock ML Placeholder)**: Because the Isolation Forest / ML risk scoring pipeline in `src/predictor.py` is not yet connected, risk levels use transparent rule-based thresholds on average `|MoM %|` volatility (`Low ≤ 2%`, `Moderate 2–5%`, `High > 5%`).
+- **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`price`, `filter_id`, `filter_en`, `category_en`, `date`) harmonized with CBE macro indicators and regional weather across **57 commodities** and **138 months** (Jan 2015 – Jun 2026).
+- **Average Food Price Change (MoM)**: Equal-weight mean of commodity-level percentage changes `(price_t - price_{t-1}) / price_{t-1} * 100` within the active filters.
+- **Overall Food Price Trend**: Each commodity in scope is indexed to `100` at the start of the 12-month lookback window (`price_t / price_base * 100`) and then averaged across commodities, preventing high-priced items from dominating low-priced items.
+- **Top Price Movers**: Commodities ranked descending by absolute monthly percentage change `|MoM %|`.
+- **Market Risk Level & Heatmap (Prototype / Mock ML Placeholder)**: Because the Isolation Forest / ML risk scoring pipeline in `src/predictor.py` is not yet connected, risk levels use transparent rule-based thresholds on average `|MoM %|` volatility (`Low ≤ 2%`, `Moderate 2–5%`, `High > 5%`).
         """
     )
 
-st.caption("FoodWise Egypt · Turning market data into food security insights.")
+footer()

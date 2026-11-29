@@ -11,13 +11,34 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from sidebar import render_sidebar
+from theme import (
+    INK,
+    INK_2,
+    LIME,
+    LIME_DARK,
+    ORANGE,
+    apply_theme,
+    card,
+    card_header,
+    footer,
+    hero,
+    insight_card,
+    kpi,
+    page_header,
+    section_header,
+    style_chart,
+)
 from utils import load_master_data, load_weather_regions
 
 st.set_page_config(
     page_title="Weather Impact | FoodWise Egypt",
     page_icon="🌦️",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+apply_theme()
+render_sidebar()
 
 REGION_LABELS = {
     "Greater_Cairo": "Greater Cairo",
@@ -86,7 +107,6 @@ def render_regional_comparison_chart(
             temp_max=("temp_max", "max"),
         )
     )
-    # Keep fixed, clear display order
     order_keys = list(REGION_LABELS.keys())
     grouped["order_idx"] = grouped["region"].apply(
         lambda r: order_keys.index(r) if r in order_keys else 99
@@ -95,7 +115,7 @@ def render_regional_comparison_chart(
 
     vals = grouped[col].astype(float)
     colors = [
-        "#1E4D3B" if r == selected_region else "#AFC2B5"
+        ORANGE if r == selected_region else "#D4D4D8"
         for r in grouped["region"]
     ]
     text_fmt = ".0f" if unit == "days" else ".1f"
@@ -113,12 +133,12 @@ def render_regional_comparison_chart(
     )
     max_x = max(float(vals.max()), 1.0)
     fig.update_layout(
-        height=265,
         margin=dict(l=8, r=42, t=12, b=12),
         showlegend=False,
         xaxis=dict(title=compare_label, range=[0, max_x * 1.25], zeroline=True),
-        yaxis=dict(title=None),
+        yaxis=dict(title=None, showgrid=False),
     )
+    style_chart(fig, height=265)
 
     table_df = (
         grouped.sort_values("order_idx")[
@@ -147,7 +167,7 @@ def render_weather_time_chart(reg_weather: pd.DataFrame) -> go.Figure:
             x=reg_weather["date"],
             y=reg_weather["precip_sum"],
             name="Precipitation (mm · Right axis)",
-            marker_color="rgba(130, 155, 173, 0.55)",
+            marker_color="rgba(20, 20, 20, 0.22)",
             hovertemplate="<b>%{x|%b %Y}</b><br>Precipitation: <b>%{y:.1f} mm</b><extra></extra>",
         ),
         secondary_y=True,
@@ -159,20 +179,20 @@ def render_weather_time_chart(reg_weather: pd.DataFrame) -> go.Figure:
             y=reg_weather["temp_mean"],
             name="Mean temperature (°C · Left axis)",
             mode="lines+markers",
-            line=dict(color="#1E4D3B", width=2.4),
-            marker=dict(size=5, color="#1E4D3B"),
+            line=dict(color=ORANGE, width=2.6, shape="spline", smoothing=0.35),
+            marker=dict(size=6, color=ORANGE, line=dict(color="#fff", width=1.5)),
             hovertemplate="<b>%{x|%b %Y}</b><br>Mean temp: <b>%{y:.2f} °C</b><extra></extra>",
         ),
         secondary_y=False,
     )
 
     fig.update_layout(
-        height=300,
         margin=dict(l=12, r=12, t=28, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
     )
+    style_chart(fig, height=300)
     fig.update_yaxes(title_text="Temperature (°C)", secondary_y=False)
     fig.update_yaxes(title_text="Precipitation (mm)", secondary_y=True, showgrid=False)
     return fig
@@ -201,7 +221,12 @@ def render_weather_scatter(
             x=valid[w_col],
             y=valid[p_col],
             mode="markers",
-            marker=dict(size=8, color="#1E4D3B", opacity=0.78),
+            marker=dict(
+                size=9,
+                color=ORANGE,
+                opacity=0.82,
+                line=dict(color=INK, width=1),
+            ),
             customdata=valid["month_str"],
             hovertemplate=(
                 "<b>%{customdata}</b><br>"
@@ -211,13 +236,12 @@ def render_weather_scatter(
         )
     )
     fig.update_layout(
-        height=295,
         margin=dict(l=12, r=12, t=16, b=12),
         showlegend=False,
         xaxis=dict(title=weather_label),
         yaxis=dict(title=f"Food {price_label.lower()}"),
     )
-    return fig, r_val, len(valid)
+    return style_chart(fig, height=295), r_val, len(valid)
 
 
 # ---------------------------------------------------------------------------
@@ -227,7 +251,11 @@ raw_master = load_master_data()
 raw_weather = load_weather_regions()
 
 if raw_master.empty or raw_weather.empty:
-    st.title("Weather Impact")
+    hero(
+        "🌦️ CLIMATE & REGIONAL SIGNALS",
+        "Weather <span>Impact</span>",
+        "Explore regional weather patterns and their relationship with food prices.",
+    )
     st.warning(
         "Required datasets (`master_food_dataset.csv` and `weather_regions_monthly.csv`) were not found. "
         "Please run `python scripts/build_dataset.py` first."
@@ -315,23 +343,17 @@ exp_price = price_df[price_df["filter_en"] == st.session_state["wi_commodity"]][
 exp_merged = pd.merge(exp_weather, exp_price, on=["year", "month"], how="left").sort_values("date")
 
 # 1. Header
-st.caption("FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM")
-hdr_l, hdr_r = st.columns([5, 1.2], vertical_alignment="center")
-with hdr_l:
-    st.title("Weather Impact")
-    st.caption("Explore regional weather patterns and their relationship with food prices.")
-with hdr_r:
-    st.download_button(
-        label="Export data",
-        icon=":material/download:",
-        data=exp_merged.to_csv(index=False).encode("utf-8"),
-        file_name=(
-            f"foodwise_weather_impact_{st.session_state['wi_region'].lower()}_"
-            f"{st.session_state['wi_start'].strftime('%Y_%m')}_to_{st.session_state['wi_end'].strftime('%Y_%m')}.csv"
-        ),
-        mime="text/csv",
-        width="stretch",
-    )
+page_header(
+    badge="🌦️ CLIMATE & REGIONAL SIGNALS",
+    title="Weather <span>Impact</span>",
+    subtitle="Explore regional weather patterns and their relationship with food prices.",
+    export_label="Export data",
+    export_data=exp_merged.to_csv(index=False).encode("utf-8"),
+    export_filename=(
+        f"foodwise_weather_impact_{st.session_state['wi_region'].lower()}_"
+        f"{st.session_state['wi_start'].strftime('%Y_%m')}_to_{st.session_state['wi_end'].strftime('%Y_%m')}.csv"
+    ),
+)
 
 # 2. Data Source Notice
 st.info(
@@ -342,7 +364,7 @@ st.info(
 )
 
 # 3. Filter Bar
-with st.container(border=True):
+with card("wi_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.4, 1.5, 1.1, 1.1, 0.85], vertical_alignment="bottom")
     with f1:
         selected_region: str = st.selectbox(
@@ -396,11 +418,10 @@ merged_df = pd.merge(reg_weather, comm_price, on=["year", "month"], how="inner")
 n_months = len(reg_weather)
 
 # 4. Section: <Selected Region> at a glance
-gl_l, gl_r = st.columns([3.5, 1.5], vertical_alignment="bottom")
-with gl_l:
-    st.subheader(f"{selected_region_label} at a glance")
-with gl_r:
-    st.caption(f"{n_months} selected months · Real Open-Meteo & CAPMAS data")
+section_header(
+    f"{selected_region_label} at a glance",
+    f"{n_months} selected months · Real Open-Meteo & CAPMAS data",
+)
 
 if reg_weather.empty:
     st.warning("No weather observations found for the selected date range.")
@@ -416,63 +437,53 @@ if not valid_price.empty and pd.notna(valid_price["price_mom_pct"].iloc[-1]):
     latest_mom_str = f"{latest_mom:+.1f}%"
     latest_p_date = pd.Timestamp(valid_price["date"].iloc[-1]).strftime("%b %Y")
     mom_delta = f"{latest_p_date} · MoM · National series (not regional)"
+    mom_dot = ORANGE if latest_mom > 0.05 else (LIME if latest_mom < -0.05 else INK_2)
 else:
     latest_mom_str = "N/A"
     mom_delta = "No prior month in range"
+    mom_dot = INK_2
 
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    st.metric(
-        label="Average Temperature",
-        value=f"{avg_temp:.1f} °C",
-        delta="Selected-period mean · Regional temp_mean",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-        height="stretch",
-    )
-with k2:
-    st.metric(
-        label="Total Precipitation",
-        value=f"{total_precip:.1f} mm",
-        delta="Selected-period total · Regional precip_sum",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-        height="stretch",
-    )
-with k3:
-    st.metric(
-        label="Heatwave Days",
-        value=f"{total_heatwave} days",
-        delta="Selected-period total · Regional heatwave_days",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-        height="stretch",
-    )
-with k4:
-    st.metric(
-        label="Selected Commodity Price Change",
-        value=latest_mom_str,
-        delta=mom_delta,
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-        height="stretch",
-    )
+k1, k2, k3, k4 = st.columns(4, gap="medium")
+kpi(
+    k1,
+    "Average Temperature",
+    f"{avg_temp:.1f} °C",
+    "Selected-period mean · Regional temp_mean",
+    ORANGE,
+)
+kpi(
+    k2,
+    "Total Precipitation",
+    f"{total_precip:.1f} mm",
+    "Selected-period total · Regional precip_sum",
+    INK,
+)
+kpi(
+    k3,
+    "Heatwave Days",
+    f"{total_heatwave} days",
+    "Selected-period total · Regional heatwave_days",
+    ORANGE if total_heatwave > 0 else LIME,
+)
+kpi(
+    k4,
+    "Selected Commodity Price Change",
+    latest_mom_str,
+    mom_delta,
+    mom_dot,
+)
 
 # 5. Middle Row: Regional weather comparison & Weather over time
 mid_l, mid_r = st.columns([1.0, 1.35], gap="medium")
 
 with mid_l:
-    with st.container(border=True):
-        rl, rr = st.columns([3.2, 1.3], vertical_alignment="center")
-        with rl:
-            st.subheader("Regional weather comparison")
-            st.caption("Same period across all four regions")
-        with rr:
-            st.caption("FOUR REGIONS")
+    with card("wi_reg_comp"):
+        card_header(
+            "Regional weather comparison",
+            "Same period across all four regions",
+            badge="FOUR REGIONS",
+            badge_variant="ink",
+        )
 
         compare_by = st.selectbox(
             "Compare by",
@@ -504,11 +515,13 @@ with mid_l:
         )
 
 with mid_r:
-    with st.container(border=True):
+    with card("wi_time"):
         wt_l, wt_r = st.columns([2.6, 1.8], vertical_alignment="center")
         with wt_l:
-            st.subheader("Weather over time")
-            st.caption(f"{selected_region_label} · Temperature & precipitation")
+            card_header(
+                "Weather over time",
+                f"{selected_region_label} · Temperature & precipitation",
+            )
         with wt_r:
             st.segmented_control(
                 "Time window",
@@ -534,13 +547,13 @@ with mid_r:
 bot_l, bot_r = st.columns([1.3, 1.0], gap="medium")
 
 with bot_l:
-    with st.container(border=True):
-        sl, sr = st.columns([3.5, 1.2], vertical_alignment="center")
-        with sl:
-            st.subheader("Weather & food price relationship")
-            st.caption(f"{selected_region_label} weather · {selected_commodity} master prices")
-        with sr:
-            st.caption("SCATTER VIEW")
+    with card("wi_scatter"):
+        card_header(
+            "Weather & food price relationship",
+            f"{selected_region_label} weather · {selected_commodity} master prices",
+            badge="SCATTER VIEW",
+            badge_variant="neutral",
+        )
 
         sc1, sc2 = st.columns(2)
         with sc1:
@@ -575,43 +588,52 @@ with bot_l:
         )
 
 with bot_r:
-    with st.container(border=True):
-        ol, orr = st.columns([3.2, 1.3], vertical_alignment="center")
-        with ol:
-            st.subheader("Weather-related observations")
-            st.caption("Descriptive insights computed from selected data")
-        with orr:
-            st.caption("DATA SUMMARY")
+    with card("wi_obs"):
+        card_header(
+            "Weather-related observations",
+            "Descriptive insights computed from selected data",
+            badge="DATA SUMMARY",
+            badge_variant="lime",
+        )
 
         hottest = comp_table.sort_values("Mean Temp (°C)", ascending=False).iloc[0]
         coolest = comp_table.sort_values("Mean Temp (°C)", ascending=True).iloc[0]
         wettest = comp_table.sort_values("Total Precip (mm)", ascending=False).iloc[0]
         driest = comp_table.sort_values("Total Precip (mm)", ascending=True).iloc[0]
 
-        with st.container(border=True):
-            st.markdown("**Regional temperature differences**")
-            st.caption(
-                f"In this period, **{hottest['Region']}** has the highest mean temperature at "
-                f"**{hottest['Mean Temp (°C)']:.1f} °C**, compared with **{coolest['Region']}** at "
-                f"**{coolest['Mean Temp (°C)']:.1f} °C**."
-            )
+        insight_card(
+            meta="01 · Temperature gradient",
+            title="Regional temperature differences",
+            body=(
+                f"In this period, {hottest['Region']} has the highest mean temperature at "
+                f"{hottest['Mean Temp (°C)']:.1f} °C, compared with {coolest['Region']} at "
+                f"{coolest['Mean Temp (°C)']:.1f} °C."
+            ),
+            accent=ORANGE,
+        )
 
-        with st.container(border=True):
-            st.markdown("**Rainfall varies across regions**")
-            st.caption(
-                f"Cumulative precipitation ranges from **{driest['Total Precip (mm)']:.1f} mm** "
-                f"({driest['Region']}) to **{wettest['Total Precip (mm)']:.1f} mm** ({wettest['Region']}). "
+        insight_card(
+            meta="02 · Precipitation spread",
+            title="Rainfall varies across regions",
+            body=(
+                f"Cumulative precipitation ranges from {driest['Total Precip (mm)']:.1f} mm "
+                f"({driest['Region']}) to {wettest['Total Precip (mm)']:.1f} mm ({wettest['Region']}). "
                 "Rainfall differences alone do not establish a food price effect."
-            )
+            ),
+            accent=INK,
+        )
 
-        with st.container(border=True):
-            st.markdown("**Keep the wider context in view**")
-            r_phrase = f"r = {sc_r:+.2f}" if sc_r is not None else "insufficient valid pairs"
-            st.caption(
-                f"Across {sc_n} matched months, **{selected_commodity}** ({scatter_price.lower()}) shows "
-                f"**{r_phrase}** with **{selected_region_label}** {scatter_weather.lower()}. "
+        r_phrase = f"r = {sc_r:+.2f}" if sc_r is not None else "insufficient valid pairs"
+        insight_card(
+            meta="03 · Analytical context",
+            title="Keep the wider context in view",
+            body=(
+                f"Across {sc_n} matched months, {selected_commodity} ({scatter_price.lower()}) shows "
+                f"{r_phrase} with {selected_region_label} {scatter_weather.lower()}. "
                 "Weather co-occurs with seasonality, exchange rates, and supply cycles; no direct weather effect is estimated."
-            )
+            ),
+            accent=LIME_DARK,
+        )
 
         st.caption(f"{len(merged_df)} monthly matches for the selected region and commodity.")
 
@@ -662,4 +684,4 @@ with st.expander("Regional data & calculation notes — Join keys, aggregation &
         """
     )
 
-st.caption("FoodWise Egypt · Turning market data into food security insights.")
+footer()

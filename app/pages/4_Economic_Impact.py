@@ -11,13 +11,32 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from sidebar import render_sidebar
+from theme import (
+    INK,
+    INK_2,
+    LIME,
+    ORANGE,
+    apply_theme,
+    card,
+    card_header,
+    footer,
+    hero,
+    kpi,
+    page_header,
+    section_header,
+    style_chart,
+)
 from utils import load_master_data
 
 st.set_page_config(
     page_title="Economic Impact | FoodWise Egypt",
     page_icon="💱",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+apply_theme()
+render_sidebar()
 
 ECONOMIC_INDICATORS = {
     "USD exchange rate (sell end)": ("usd_sell_end", "EGP/USD"),
@@ -90,7 +109,7 @@ def render_dual_axis_chart(
             y=window_df["price"],
             name=f"{commodity} (EGP · Left axis)",
             mode="lines",
-            line=dict(color="#1E4D3B", width=2.4),
+            line=dict(color=INK, width=2.8, shape="spline", smoothing=0.35),
             hovertemplate=f"<b>{commodity}</b>: %{{y:.2f}} EGP<extra></extra>",
         ),
         secondary_y=False,
@@ -102,19 +121,19 @@ def render_dual_axis_chart(
             y=window_df[indicator_col],
             name=f"{indicator_label} ({indicator_unit} · Right axis)",
             mode="lines",
-            line=dict(color="#9C7A3C", width=2.2),
+            line=dict(color=ORANGE, width=2.4, shape="spline", smoothing=0.35),
             hovertemplate=f"<b>{indicator_label}</b>: %{{y:.2f}} {indicator_unit}<extra></extra>",
         ),
         secondary_y=True,
     )
 
     fig.update_layout(
-        height=340,
         margin=dict(l=12, r=12, t=28, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
     )
+    style_chart(fig, height=340)
     fig.update_yaxes(title_text="Food price (EGP)", secondary_y=False)
     fig.update_yaxes(
         title_text=f"{indicator_label} ({indicator_unit})",
@@ -147,11 +166,11 @@ def render_correlation_heatmap(window_df: pd.DataFrame) -> tuple[go.Figure, pd.D
         z_vals.append(z_row)
         text_vals.append(t_row)
 
-    # Diverging colorscale: negative (muted rose) -> neutral (light grey) -> positive (sage green)
+    # FoodWise diverging palette: soft orange (negative) -> neutral grey -> lime (positive)
     colorscale = [
-        [0.0, "#D99B95"],
-        [0.5, "#F2F1EC"],
-        [1.0, "#6E9A7A"],
+        [0.0, "#FF8A5B"],
+        [0.5, "#F4F4F4"],
+        [1.0, LIME],
     ]
 
     fig = go.Figure(
@@ -165,18 +184,18 @@ def render_correlation_heatmap(window_df: pd.DataFrame) -> tuple[go.Figure, pd.D
             colorbar=dict(title="r", thickness=12, len=0.8),
             text=text_vals,
             texttemplate="%{text}",
-            textfont=dict(size=11, color="#1F2D26"),
+            textfont=dict(size=11, color=INK),
             hovertemplate="<b>%{y}</b> vs. <b>%{x}</b><br>Pearson r: <b>%{text}</b><extra></extra>",
-            xgap=3,
-            ygap=3,
+            xgap=4,
+            ygap=4,
         )
     )
     fig.update_layout(
-        height=350,
         margin=dict(l=8, r=8, t=12, b=12),
-        yaxis=dict(autorange="reversed", showgrid=False, tickfont=dict(size=11)),
-        xaxis=dict(showgrid=False, tickfont=dict(size=11)),
+        yaxis=dict(autorange="reversed", showgrid=False),
+        xaxis=dict(showgrid=False),
     )
+    style_chart(fig, height=350)
 
     table_df = corr_mat.copy()
     table_df.index = labels
@@ -217,7 +236,7 @@ def render_lag_chart(lag_df: pd.DataFrame, selected_lag: int) -> go.Figure:
     """Render a Plotly bar chart of lag correlations (0–6 months), highlighting selected_lag."""
     y_vals = [0.0 if pd.isna(v) else float(v) for v in lag_df["Pearson r"]]
     colors = [
-        "#B4822C" if int(lag) == selected_lag else "#8FA89B"
+        ORANGE if int(lag) == selected_lag else "#C8C8CC"
         for lag in lag_df["Lag (months)"]
     ]
     labels = [
@@ -240,9 +259,8 @@ def render_lag_chart(lag_df: pd.DataFrame, selected_lag: int) -> go.Figure:
             ),
         )
     )
-    fig.add_hline(y=0, line_width=1, line_color="#9CA3AF")
+    fig.add_hline(y=0, line_width=1, line_color="#C4C4C8")
     fig.update_layout(
-        height=280,
         margin=dict(l=12, r=12, t=20, b=12),
         showlegend=False,
         xaxis=dict(
@@ -253,7 +271,7 @@ def render_lag_chart(lag_df: pd.DataFrame, selected_lag: int) -> go.Figure:
         ),
         yaxis=dict(title="Pearson r", range=[-1.05, 1.05], zeroline=False),
     )
-    return fig
+    return style_chart(fig, height=280)
 
 
 # ---------------------------------------------------------------------------
@@ -261,7 +279,11 @@ def render_lag_chart(lag_df: pd.DataFrame, selected_lag: int) -> go.Figure:
 # ---------------------------------------------------------------------------
 raw_df = load_master_data()
 if raw_df.empty:
-    st.title("Economic Impact")
+    hero(
+        "💹 MACROECONOMIC DRIVERS",
+        "Economic <span>Impact</span>",
+        "Understand how macroeconomic conditions relate to food prices.",
+    )
     st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
     st.stop()
 
@@ -351,23 +373,17 @@ export_df = df[
 ].sort_values("date")
 
 # 1. Header
-st.caption("FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM")
-hdr_l, hdr_r = st.columns([5, 1.2], vertical_alignment="center")
-with hdr_l:
-    st.title("Economic Impact")
-    st.caption("Understand how macroeconomic conditions relate to food prices.")
-with hdr_r:
-    st.download_button(
-        label="Export data",
-        icon=":material/download:",
-        data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name=(
-            f"foodwise_economic_impact_{st.session_state['ei_commodity'].lower().replace(' ', '_')}_"
-            f"{st.session_state['ei_start'].strftime('%Y_%m')}_to_{st.session_state['ei_end'].strftime('%Y_%m')}.csv"
-        ),
-        mime="text/csv",
-        width="stretch",
-    )
+page_header(
+    badge="💹 MACROECONOMIC DRIVERS",
+    title="Economic <span>Impact</span>",
+    subtitle="Understand how macroeconomic conditions relate to food prices.",
+    export_label="Export data",
+    export_data=export_df.to_csv(index=False).encode("utf-8"),
+    export_filename=(
+        f"foodwise_economic_impact_{st.session_state['ei_commodity'].lower().replace(' ', '_')}_"
+        f"{st.session_state['ei_start'].strftime('%Y_%m')}_to_{st.session_state['ei_end'].strftime('%Y_%m')}.csv"
+    ),
+)
 
 # 2. Data & Relationship Notice
 st.info(
@@ -379,7 +395,7 @@ st.info(
 )
 
 # 3. Filter Bar
-with st.container(border=True):
+with card("ei_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.4, 1.2, 1.5, 1.05, 1.05], vertical_alignment="bottom")
     with f1:
         selected_commodity: str = st.selectbox(
@@ -439,11 +455,10 @@ lag_df = compute_lag_correlations(
 )
 
 # 4. Section: Relationships at a glance
-gl_l, gl_r = st.columns([3.5, 1.5], vertical_alignment="bottom")
-with gl_l:
-    st.subheader("Relationships at a glance")
-with gl_r:
-    st.caption(f"{n_obs} monthly observations · Real CAPMAS & CBE data")
+section_header(
+    "Relationships at a glance",
+    f"{n_obs} monthly observations · Real CAPMAS & CBE data",
+)
 
 if window_df.empty:
     st.warning("No observations found in the selected date range.")
@@ -453,7 +468,6 @@ latest_ind_val = float(window_df[ind_col].iloc[-1])
 latest_obs_label = pd.Timestamp(window_df["date"].iloc[-1]).strftime("%b %Y")
 sel_r, sel_n = safe_corr(window_df["price"], window_df[ind_col])
 
-# Strongest relationship among the 5 core macro indicators (matching heatmap factors)
 strongest_label = "N/A"
 strongest_r: float | None = None
 for col, lbl in HEATMAP_FACTORS[1:]:
@@ -467,62 +481,50 @@ lag_row = lag_df[lag_df["Lag (months)"] == current_lag].iloc[0]
 lag_r = lag_row["Pearson r"]
 lag_n = int(lag_row["Matched months (n)"])
 
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    st.metric(
-        label="Selected Indicator",
-        value=f"{latest_ind_val:.2f} {ind_unit}",
-        delta=f"{selected_ind_label} · Latest: {latest_obs_label}",
-        delta_color="off",
-        delta_arrow="off",
-        border=True,
-        height="stretch",
-    )
-with k2:
-    st.metric(
-        label="Correlation with Food Price",
-        value=f"{sel_r:+.2f}" if sel_r is not None else "N/A",
-        delta=describe_correlation(sel_r),
-        delta_color="off",
-        delta_arrow="off",
-        delta_description=f"Pearson r (levels) · n = {sel_n}",
-        border=True,
-        height="stretch",
-    )
-with k3:
-    st.metric(
-        label="Strongest Relationship",
-        value=f"{strongest_r:+.2f}" if strongest_r is not None else "N/A",
-        delta=strongest_label,
-        delta_color="off",
-        delta_arrow="off",
-        delta_description="Largest |r| vs. food price (5 macro indicators)",
-        border=True,
-        height="stretch",
-    )
-with k4:
-    st.metric(
-        label="Selected Time Lag",
-        value=f"{current_lag} months",
-        delta=(
-            f"Lag r = {lag_r:+.2f} · n = {lag_n}"
-            if pd.notna(lag_r)
-            else f"Insufficient pairs · n = {lag_n}"
-        ),
-        delta_color="off",
-        delta_arrow="off",
-        delta_description="Indicator leads food price change",
-        border=True,
-        height="stretch",
-    )
+k1, k2, k3, k4 = st.columns(4, gap="medium")
+kpi(
+    k1,
+    "Selected Indicator",
+    f"{latest_ind_val:.2f} {ind_unit}",
+    f"{selected_ind_label} · Latest: {latest_obs_label}",
+    INK,
+)
+kpi(
+    k2,
+    "Correlation with Food Price",
+    f"{sel_r:+.2f}" if sel_r is not None else "N/A",
+    f"{describe_correlation(sel_r)} · n = {sel_n}",
+    LIME if (sel_r is not None and abs(sel_r) < 0.7) else ORANGE,
+    help=f"Pearson r (levels) · n = {sel_n}",
+)
+kpi(
+    k3,
+    "Strongest Relationship",
+    f"{strongest_r:+.2f}" if strongest_r is not None else "N/A",
+    f"{strongest_label} · Largest |r| vs. price",
+    ORANGE,
+    help="Largest |r| vs. food price (5 macro indicators)",
+)
+kpi(
+    k4,
+    "Selected Time Lag",
+    f"{current_lag} months",
+    (
+        f"Lag r = {lag_r:+.2f} · n = {lag_n}"
+        if pd.notna(lag_r)
+        else f"Insufficient pairs · n = {lag_n}"
+    ),
+    INK_2,
+    help="Indicator leads food price change",
+)
 
 # 5. Section: Food prices & economic conditions
-with st.container(border=True):
+with card("ei_dual"):
     ch_l, ch_r = st.columns([3.2, 1.6], vertical_alignment="center")
     with ch_l:
-        st.subheader("Food prices & economic conditions")
-        st.caption(
-            f"{selected_commodity} vs. {selected_ind_label} · Monthly levels, same-month alignment"
+        card_header(
+            "Food prices & economic conditions",
+            f"{selected_commodity} vs. {selected_ind_label} · Monthly levels, same-month alignment",
         )
     with ch_r:
         st.segmented_control(
@@ -555,13 +557,13 @@ with st.container(border=True):
 left_col, right_col = st.columns([1.1, 1.0], gap="medium")
 
 with left_col:
-    with st.container(border=True):
-        hl, hr = st.columns([3.5, 1.1], vertical_alignment="center")
-        with hl:
-            st.subheader("Correlation heatmap")
-        with hr:
-            st.caption("PEARSON r")
-        st.caption(f"{selected_commodity} & five key macro indicators · Same-month levels")
+    with card("ei_heatmap"):
+        card_header(
+            "Correlation heatmap",
+            f"{selected_commodity} & five key macro indicators · Same-month levels",
+            badge="PEARSON r",
+            badge_variant="lime",
+        )
 
         hm_fig, corr_table = render_correlation_heatmap(window_df)
         st.plotly_chart(hm_fig, width="stretch", config={"displayModeBar": False})
@@ -578,13 +580,13 @@ with left_col:
         )
 
 with right_col:
-    with st.container(border=True):
-        ll, lr = st.columns([3.5, 1.2], vertical_alignment="center")
-        with ll:
-            st.subheader("Lag analysis")
-        with lr:
-            st.caption("EXPLORATORY")
-        st.caption("Indicator at t − lag vs. food price monthly change at t")
+    with card("ei_lag"):
+        card_header(
+            "Lag analysis",
+            "Indicator at t − lag vs. food price monthly change at t",
+            badge="EXPLORATORY",
+            badge_variant="neutral",
+        )
 
         lag_c1, lag_c2 = st.columns([1.2, 1.8], vertical_alignment="center")
         with lag_c1:
@@ -675,4 +677,4 @@ with st.expander("About this analysis — Definitions, lag matching & source fie
         """
     )
 
-st.caption("FoodWise Egypt · Turning market data into food security insights.")
+footer()

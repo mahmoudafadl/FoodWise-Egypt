@@ -10,15 +10,34 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from sidebar import render_sidebar
+from theme import (
+    CHART_PALETTE,
+    INK,
+    INK_2,
+    LIME,
+    ORANGE,
+    apply_theme,
+    card,
+    card_header,
+    footer,
+    hero,
+    insight_card,
+    kpi,
+    page_header,
+    section_header,
+    style_chart,
+)
 from utils import load_master_data
 
 st.set_page_config(
     page_title="Price Explorer | FoodWise Egypt",
     page_icon="📈",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
-
-PALETTE = ["#1E4D3B", "#2F6FED", "#D97706", "#B42318", "#7C3AED"]
+apply_theme()
+render_sidebar()
 
 
 @st.cache_data(show_spinner=False)
@@ -37,14 +56,14 @@ def render_price_chart(plot_df: pd.DataFrame, commodities: list[str]) -> go.Figu
         sub = plot_df[plot_df["filter_en"] == item].sort_values("date")
         if sub.empty:
             continue
-        color = PALETTE[idx % len(PALETTE)]
+        color = CHART_PALETTE[idx % len(CHART_PALETTE)]
         fig.add_trace(
             go.Scatter(
                 x=sub["date"],
                 y=sub["price"],
                 name=f"{item} (EGP)",
                 mode="lines",
-                line=dict(color=color, width=2.4),
+                line=dict(color=color, width=2.6, shape="spline", smoothing=0.35),
                 hovertemplate=(
                     f"<b>{item}</b><br>"
                     "%{x|%b %Y}: <b>%{y:.2f} EGP</b><extra></extra>"
@@ -53,14 +72,13 @@ def render_price_chart(plot_df: pd.DataFrame, commodities: list[str]) -> go.Figu
         )
 
     fig.update_layout(
-        height=340,
         margin=dict(l=12, r=12, t=28, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
-        yaxis=dict(title="Price (EGP)", rangemode="tozero", zeroline=True),
+        yaxis=dict(title="Price (EGP)", rangemode="tozero", zeroline=False),
     )
-    return fig
+    return style_chart(fig, height=340)
 
 
 def get_macro_highlights(
@@ -130,7 +148,11 @@ def get_macro_highlights(
 # ---------------------------------------------------------------------------
 raw_df = load_master_data()
 if raw_df.empty:
-    st.title("Price Explorer")
+    hero(
+        "📈 HISTORICAL PRICE ANALYSIS",
+        "Price <span>Explorer</span>",
+        "Explore historical prices across Egyptian food commodities.",
+    )
     st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
     st.stop()
 
@@ -232,20 +254,14 @@ export_df = df[
 ].sort_values(["filter_en", "date"])
 
 # 1. Header
-st.caption("FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM")
-hdr_left, hdr_right = st.columns([5, 1.2], vertical_alignment="center")
-with hdr_left:
-    st.title("Price Explorer")
-    st.caption("Explore historical prices across food commodities.")
-with hdr_right:
-    st.download_button(
-        label="Export data",
-        icon=":material/download:",
-        data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name=f"foodwise_price_explorer_{st.session_state['pe_start'].strftime('%Y_%m')}_to_{st.session_state['pe_end'].strftime('%Y_%m')}.csv",
-        mime="text/csv",
-        width="stretch",
-    )
+page_header(
+    badge="📈 HISTORICAL PRICE ANALYSIS",
+    title="Price <span>Explorer</span>",
+    subtitle="Explore historical prices across food commodities.",
+    export_label="Export data",
+    export_data=export_df.to_csv(index=False).encode("utf-8"),
+    export_filename=f"foodwise_price_explorer_{st.session_state['pe_start'].strftime('%Y_%m')}_to_{st.session_state['pe_end'].strftime('%Y_%m')}.csv",
+)
 
 # 2. Data Coverage Notice
 st.info(
@@ -257,7 +273,7 @@ st.info(
 )
 
 # 3. Filter Bar
-with st.container(border=True):
+with card("pe_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.5, 1.3, 1.15, 1.15, 0.85], vertical_alignment="bottom")
 
     with f1:
@@ -307,7 +323,6 @@ with st.container(border=True):
     selected_series = [selected_commodity]
     if compare_enabled:
         compare_pool = [c for c in all_commodities if c != selected_commodity]
-        # Remove primary commodity if it was previously in compare_items
         st.session_state["pe_compare_items"] = [
             c for c in st.session_state["pe_compare_items"] if c in compare_pool
         ][:4]
@@ -329,16 +344,18 @@ chart_df = df[
 primary_df = chart_df[chart_df["filter_en"] == selected_commodity].sort_values("date")
 
 # 4. Main Chart Section: Historical monthly prices
-with st.container(border=True):
+with card("pe_chart"):
     ch_l, ch_r = st.columns([3.2, 1.6], vertical_alignment="center")
     with ch_l:
-        st.subheader("Historical monthly prices")
         series_label = (
             selected_commodity
             if len(selected_series) == 1
             else f"{selected_commodity} + {len(selected_series) - 1} comparison(s)"
         )
-        st.caption(f"{series_label} · {start_date.strftime('%b %Y')} – {end_date.strftime('%b %Y')}")
+        card_header(
+            "Historical monthly prices",
+            f"{series_label} · {start_date.strftime('%b %Y')} – {end_date.strftime('%b %Y')}",
+        )
     with ch_r:
         st.segmented_control(
             "Time window",
@@ -394,11 +411,10 @@ with st.container(border=True):
         st.caption(f"{n_months_in_range} months")
 
 # 5. KPI Section: <Selected Commodity> at a glance
-gl_l, gl_r = st.columns([3.5, 1.5], vertical_alignment="bottom")
-with gl_l:
-    st.subheader(f"{selected_commodity} at a glance")
-with gl_r:
-    st.caption("Selected period · Real CAPMAS observations")
+section_header(
+    f"{selected_commodity} at a glance",
+    "Selected period · Real CAPMAS observations",
+)
 
 if primary_df.empty:
     st.info("Select a valid date range to view commodity KPIs.")
@@ -410,7 +426,6 @@ else:
     prev_price = latest_row["prev_price"]
     mom_pct = latest_row["mom_pct"]
 
-    # Determine calendar month label prior to latest observation in dataset
     commodity_full = df[df["filter_en"] == selected_commodity].sort_values("date")
     prior_rows = commodity_full[commodity_full["date"] < latest_obs_date]
     prev_obs_label = (
@@ -424,93 +439,77 @@ else:
     peak_price = float(peak_row["price"])
     peak_date_label = pd.Timestamp(peak_row["date"]).strftime("%b %Y")
 
-    k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        st.metric(
-            label="Latest Price",
-            value=f"{latest_price:.2f} EGP",
-            delta=f"{latest_obs_date.strftime('%b %Y')} · Last observation in period",
-            delta_color="off",
-            delta_arrow="off",
-            border=True,
-            height="stretch",
-        )
-    with k2:
-        st.metric(
-            label="Previous Month Price",
-            value=f"{float(prev_price):.2f} EGP" if pd.notna(prev_price) else "N/A",
-            delta=f"{prev_obs_label} · Month before latest",
-            delta_color="off",
-            delta_arrow="off",
-            border=True,
-            height="stretch",
-        )
-    with k3:
-        if pd.notna(mom_pct):
-            mom_val = float(mom_pct)
-            if mom_val > 0.05:
-                mom_lbl = "Price Increase"
-                mom_color = "inverse"
-            elif mom_val < -0.05:
-                mom_lbl = "Price Decrease"
-                mom_color = "inverse"
-            else:
-                mom_lbl = "Unchanged"
-                mom_color = "off"
-            st.metric(
-                label="Monthly Price Change (%)",
-                value=f"{mom_val:+.1f}%",
-                delta=mom_lbl,
-                delta_color=mom_color,
-                delta_arrow="auto" if mom_color != "off" else "off",
-                delta_description="vs. prior month",
-                border=True,
-                height="stretch",
-            )
+    if pd.notna(mom_pct):
+        mom_val = float(mom_pct)
+        mom_val_str = f"{mom_val:+.1f}%"
+        if mom_val > 0.05:
+            mom_sub = "Price Increase · vs. prior month"
+            mom_dot = ORANGE
+        elif mom_val < -0.05:
+            mom_sub = "Price Decrease · vs. prior month"
+            mom_dot = LIME
         else:
-            st.metric(
-                label="Monthly Price Change (%)",
-                value="N/A",
-                delta="No prior month",
-                delta_color="off",
-                delta_arrow="off",
-                border=True,
-                height="stretch",
-            )
-    with k4:
-        st.metric(
-            label="Highest Price in Selected Period",
-            value=f"{peak_price:.2f} EGP",
-            delta=f"{peak_date_label} · Maximum monthly observation",
-            delta_color="off",
-            delta_arrow="off",
-            border=True,
-            height="stretch",
-        )
+            mom_sub = "Unchanged · vs. prior month"
+            mom_dot = INK_2
+    else:
+        mom_val_str = "N/A"
+        mom_sub = "No prior month"
+        mom_dot = INK_2
+
+    k1, k2, k3, k4 = st.columns(4, gap="medium")
+    kpi(
+        k1,
+        "Latest Price",
+        f"{latest_price:.2f} EGP",
+        f"{latest_obs_date.strftime('%b %Y')} · Last observation in period",
+        INK,
+    )
+    kpi(
+        k2,
+        "Previous Month Price",
+        f"{float(prev_price):.2f} EGP" if pd.notna(prev_price) else "N/A",
+        f"{prev_obs_label} · Month before latest",
+        INK_2,
+    )
+    kpi(
+        k3,
+        "Monthly Price Change (%)",
+        mom_val_str,
+        mom_sub,
+        mom_dot,
+    )
+    kpi(
+        k4,
+        "Highest Price in Selected Period",
+        f"{peak_price:.2f} EGP",
+        f"{peak_date_label} · Maximum monthly observation",
+        ORANGE,
+    )
 
 # 6. Section: Economic context & event notes
-with st.container(border=True):
-    ec_l, ec_r = st.columns([4, 1.3], vertical_alignment="center")
-    with ec_l:
-        st.subheader("Economic context & event notes")
-        st.caption(
-            "Observed CBE macroeconomic highlights within the selected date range "
-            "(derived from dataset indicators; no external event-log column is present)."
-        )
-    with ec_r:
-        st.caption("CBE MACRO INDICATORS")
+with card("pe_context"):
+    card_header(
+        "Economic context & event notes",
+        "Observed CBE macroeconomic highlights within the selected date range "
+        "(derived from dataset indicators; no external event-log column is present).",
+        badge="CBE MACRO INDICATORS",
+        badge_variant="lime",
+    )
 
     highlights = get_macro_highlights(df, start_date, end_date)
     if not highlights:
         st.info("No macroeconomic observations found for the selected date range.")
     else:
-        ec_cols = st.columns(len(highlights))
+        ec_cols = st.columns(len(highlights), gap="medium")
+        accents = [ORANGE, INK]
         for idx, (col, note) in enumerate(zip(ec_cols, highlights), start=1):
             with col:
-                with st.container(border=True):
-                    st.caption(f"0{idx} · {note['date_label']} · Observed CBE data")
-                    st.markdown(f"**{note['title']}**")
-                    st.caption(note["detail"])
+                insight_card(
+                    meta=f"0{idx} · {note['date_label']} · Observed CBE data",
+                    title=note["title"],
+                    body=note["detail"],
+                    accent=accents[(idx - 1) % len(accents)],
+                )
 
     st.caption(
         "Highlights above summarize observed CBE exchange rate, inflation, and policy-rate movements "
@@ -528,4 +527,4 @@ with st.expander("About the data & calculations — Dataset fields & methodology
         """
     )
 
-st.caption("FoodWise Egypt · Turning market data into food security insights.")
+footer()

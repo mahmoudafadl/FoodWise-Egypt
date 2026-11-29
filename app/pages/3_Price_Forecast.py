@@ -12,15 +12,33 @@ for p in (str(APP_DIR), str(ROOT_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from sidebar import render_sidebar
 from src.features import build_features
 from src.predictor import load_model_artifacts, predict_next_month
+from theme import (
+    INK,
+    INK_2,
+    LIME,
+    ORANGE,
+    apply_theme,
+    card,
+    card_header,
+    footer,
+    hero,
+    kpi,
+    page_header,
+    style_chart,
+)
 from utils import load_master_data
 
 st.set_page_config(
     page_title="Price Forecast | FoodWise Egypt",
     page_icon="🔮",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+apply_theme()
+render_sidebar()
 
 CORR_FEATURE_LABELS = [
     ("usd_mom_pct", "USD exchange rate (MoM %)"),
@@ -80,8 +98,8 @@ def render_forecast_chart(
             y=hist_df["price"],
             name="Historical price (CAPMAS)",
             mode="lines+markers",
-            line=dict(color="#1E4D3B", width=2.5),
-            marker=dict(size=6, color="#1E4D3B"),
+            line=dict(color=INK, width=2.8, shape="spline", smoothing=0.35),
+            marker=dict(size=7, color=INK, line=dict(color="#fff", width=1.5)),
             hovertemplate="<b>%{x|%b %Y}</b><br>Actual: <b>%{y:.2f} EGP</b><extra></extra>",
         )
     )
@@ -98,8 +116,8 @@ def render_forecast_chart(
             y=[last_hist_price, predicted_price],
             name=forecast_label,
             mode="lines+markers",
-            line=dict(color="#B4822C", width=2.5, dash="dot"),
-            marker=dict(size=8, color="#B4822C"),
+            line=dict(color=ORANGE, width=2.8, dash="dot"),
+            marker=dict(size=10, color=ORANGE, line=dict(color="#fff", width=2)),
             hovertemplate=(
                 "<b>%{x|%b %Y}</b><br>"
                 f"{forecast_label}: <b>%{{y:.2f}} EGP</b><extra></extra>"
@@ -112,11 +130,11 @@ def render_forecast_chart(
     fig.add_vrect(
         x0=last_hist_date,
         x1=shade_end,
-        fillcolor="rgba(180, 130, 44, 0.12)",
+        fillcolor="rgba(255, 90, 31, 0.10)",
         line_width=0,
         annotation_text="FORECAST" if model_connected else "MODEL NOT CONNECTED",
         annotation_position="top left",
-        annotation_font=dict(size=10, color="#8A641E"),
+        annotation_font=dict(size=10, color=ORANGE),
     )
 
     all_y = list(hist_df["price"].astype(float)) + [float(predicted_price)]
@@ -124,7 +142,6 @@ def render_forecast_chart(
     pad = max((y_max - y_min) * 0.25, 1.0)
 
     fig.update_layout(
-        height=320,
         margin=dict(l=12, r=12, t=28, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
@@ -135,13 +152,13 @@ def render_forecast_chart(
             zeroline=False,
         ),
     )
-    return fig
+    return style_chart(fig, height=320)
 
 
 def render_drivers_chart(drivers_df: pd.DataFrame, is_shap: bool) -> go.Figure:
     """Render horizontal diverging bar chart for SHAP drivers or feature correlations."""
     colors = [
-        "#B4822C" if v >= 0 else "#1E4D3B"
+        ORANGE if v >= 0 else INK
         for v in drivers_df["Value"]
     ]
     x_title = (
@@ -163,17 +180,16 @@ def render_drivers_chart(drivers_df: pd.DataFrame, is_shap: bool) -> go.Figure:
     )
 
     max_abs = max(float(drivers_df["Value"].abs().max()), 0.25)
-    bound = max_abs * 1.25 if is_shap else 1.0
+    bound = max_abs * 1.25 if is_shap else 1.05
 
-    fig.add_vline(x=0, line_width=1, line_color="#9CA3AF")
+    fig.add_vline(x=0, line_width=1, line_color="#C4C4C8")
     fig.update_layout(
-        height=320,
-        margin=dict(l=10, r=24, t=12, b=12),
+        margin=dict(l=10, r=28, t=12, b=12),
         showlegend=False,
         xaxis=dict(title=x_title, range=[-bound, bound], zeroline=False),
-        yaxis=dict(title=None),
+        yaxis=dict(title=None, showgrid=False),
     )
-    return fig
+    return style_chart(fig, height=320)
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +197,11 @@ def render_drivers_chart(drivers_df: pd.DataFrame, is_shap: bool) -> go.Figure:
 # ---------------------------------------------------------------------------
 raw_df = load_master_data()
 if raw_df.empty:
-    st.title("Price Forecast")
+    hero(
+        "🔮 AI PRICE FORECASTING",
+        "Price <span>Forecast</span>",
+        "Forecast next-month food prices and understand the main drivers.",
+    )
     st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
     st.stop()
 
@@ -192,7 +212,6 @@ model_connected = model_artifacts is not None
 all_dates = [pd.Timestamp(d) for d in sorted(df["date"].unique())]
 latest_date = all_dates[-1]
 next_forecast_date = latest_date + pd.DateOffset(months=1)
-# Allow forward forecast month (Jul 2026) plus historical walk-forward months (Feb 2015..Jun 2026)
 forecast_month_options = [next_forecast_date] + list(reversed(all_dates[1:]))
 
 categories_list = ["All categories"] + sorted(df["category_en"].unique().tolist())
@@ -228,15 +247,7 @@ else:
 if st.session_state["pf_commodity"] not in commodity_options:
     st.session_state["pf_commodity"] = commodity_options[0]
 
-# 1. Header
-st.caption("FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM")
-hdr_left, hdr_right = st.columns([5, 1.3], vertical_alignment="center")
-with hdr_left:
-    st.title("Price Forecast")
-    st.caption("Forecast next-month food prices and understand the main drivers.")
-
-# Filter Bar rendered before export preparation? We can read state or render filter bar after header placeholder,
-# so let's compute current selection directly from session_state for the export button, then render controls.
+# Precompute export dataset matching current selection
 sel_comm_pre = st.session_state["pf_commodity"]
 sel_fmonth_pre = st.session_state["pf_forecast_month"]
 base_date_pre = max([d for d in all_dates if d < sel_fmonth_pre], default=all_dates[0])
@@ -262,15 +273,15 @@ forecast_export = pd.DataFrame(
 )
 export_df = pd.concat([export_rows, forecast_export], ignore_index=True)
 
-with hdr_right:
-    st.download_button(
-        label="Export forecast",
-        icon=":material/download:",
-        data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name=f"foodwise_forecast_{sel_comm_pre.lower().replace(' ', '_')}_{sel_fmonth_pre.strftime('%Y_%m')}.csv",
-        mime="text/csv",
-        width="stretch",
-    )
+# 1. Header
+page_header(
+    badge="🔮 AI PRICE FORECASTING",
+    title="Price <span>Forecast</span>",
+    subtitle="Forecast next-month food prices and understand the main drivers.",
+    export_label="Export forecast",
+    export_data=export_df.to_csv(index=False).encode("utf-8"),
+    export_filename=f"foodwise_forecast_{sel_comm_pre.lower().replace(' ', '_')}_{sel_fmonth_pre.strftime('%Y_%m')}.csv",
+)
 
 # 2. Model Status Notice
 if not model_connected:
@@ -288,7 +299,7 @@ else:
     )
 
 # 3. Filter Bar
-with st.container(border=True):
+with card("pf_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.6, 1.3, 1.3, 1.0, 0.85], vertical_alignment="bottom")
     with f1:
         selected_commodity: str = st.selectbox(
@@ -342,86 +353,74 @@ if st.session_state.get("pf_context_token") != context_token:
     st.session_state["pf_scenario_ran"] = False
 
 # 4. Section: NEXT-MONTH OUTLOOK
-with st.container(border=True):
-    o_l, o_r = st.columns([4, 1.3], vertical_alignment="center")
-    with o_l:
-        st.caption("NEXT-MONTH OUTLOOK")
-        st.subheader(selected_commodity)
-    with o_r:
-        st.caption(f"As of {base_date.strftime('%b %Y')}")
-        st.caption("MODEL FORECAST" if model_connected else "MODEL NOT CONNECTED")
+with card("pf_outlook"):
+    card_header(
+        selected_commodity,
+        f"NEXT-MONTH OUTLOOK · As of {base_date.strftime('%b %Y')}",
+        badge="MODEL FORECAST" if model_connected else "MODEL NOT CONNECTED",
+        badge_variant="lime" if model_connected else "orange",
+    )
 
-    k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        st.metric(
-            label="Current Price",
-            value=f"{current_price:.2f} EGP",
-            delta=f"{base_date.strftime('%b %Y')} · CAPMAS observation",
-            delta_color="off",
-            delta_arrow="off",
-            border=True,
-            height="stretch",
+    k1, k2, k3, k4 = st.columns(4, gap="medium")
+    kpi(
+        k1,
+        "Current Price",
+        f"{current_price:.2f} EGP",
+        f"{base_date.strftime('%b %Y')} · CAPMAS observation",
+        INK,
+    )
+    kpi(
+        k2,
+        "Predicted Next-Month Price",
+        f"{pred_price:.2f} EGP" if model_connected else "N/A (No model)",
+        (
+            f"{selected_forecast_month.strftime('%b %Y')} · Model output"
+            if model_connected
+            else f"Baseline carry-forward: {pred_price:.2f} EGP"
+        ),
+        ORANGE if model_connected else INK_2,
+    )
+    if model_connected:
+        chg_dot = ORANGE if pred_pct > 0.05 else (LIME if pred_pct < -0.05 else INK_2)
+        dir_label = "↗ Increase" if pred_pct > 0.05 else ("↘ Decrease" if pred_pct < -0.05 else "→ Stable")
+        kpi(
+            k3,
+            "Predicted Monthly Change",
+            f"{pred_pct:+.1f}%",
+            "Compared with Current price",
+            chg_dot,
         )
-    with k2:
-        st.metric(
-            label="Predicted Next-Month Price",
-            value=f"{pred_price:.2f} EGP" if model_connected else "N/A (No model)",
-            delta=(
-                f"{selected_forecast_month.strftime('%b %Y')} · Model output"
-                if model_connected
-                else f"Baseline carry-forward: {pred_price:.2f} EGP"
-            ),
-            delta_color="off",
-            delta_arrow="off",
-            border=True,
-            height="stretch",
+        kpi(
+            k4,
+            "Expected Direction",
+            dir_label,
+            f"Risk: {risk_level}",
+            ORANGE if risk_level == "High" else (LIME if risk_level == "Low" else ORANGE),
         )
-    with k3:
-        if model_connected:
-            dir_word = "Increase" if pred_pct > 0.05 else ("Decrease" if pred_pct < -0.05 else "Stable")
-            st.metric(
-                label="Predicted Monthly Change",
-                value=f"{pred_pct:+.1f}%",
-                delta="Compared with Current price",
-                delta_color="inverse" if abs(pred_pct) > 0.05 else "off",
-                border=True,
-                height="stretch",
-            )
-        else:
-            st.metric(
-                label="Predicted Monthly Change",
-                value="N/A",
-                delta=f"Placeholder output: {pred_pct:+.1f}%",
-                delta_color="off",
-                delta_arrow="off",
-                border=True,
-                height="stretch",
-            )
-    with k4:
-        if model_connected:
-            dir_label = "↗ Increase" if pred_pct > 0.05 else ("↘ Decrease" if pred_pct < -0.05 else "→ Stable")
-        else:
-            dir_label = "Pending model"
-        st.metric(
-            label="Expected Direction",
-            value=dir_label,
-            delta=f"Risk: {risk_level}" if model_connected else "Requires trained model",
-            delta_color="off",
-            delta_arrow="off",
-            border=True,
-            height="stretch",
+    else:
+        kpi(
+            k3,
+            "Predicted Monthly Change",
+            "N/A",
+            f"Placeholder output: {pred_pct:+.1f}%",
+            INK_2,
+        )
+        kpi(
+            k4,
+            "Expected Direction",
+            "Pending model",
+            "Requires trained model",
+            ORANGE,
         )
 
 # 5. Section: Historical prices & next-month forecast
-with st.container(border=True):
-    fc_l, fc_r = st.columns([4, 1.2], vertical_alignment="center")
-    with fc_l:
-        st.subheader("Historical prices & next-month forecast")
-        st.caption(
-            f"{selected_commodity} · EGP · {len(hist_12m)} months of historical observations"
-        )
-    with fc_r:
-        st.caption("1-MONTH HORIZON")
+with card("pf_chart"):
+    card_header(
+        "Historical prices & next-month forecast",
+        f"{selected_commodity} · EGP · {len(hist_12m)} months of historical observations",
+        badge="1-MONTH HORIZON",
+        badge_variant="ink",
+    )
 
     st.plotly_chart(
         render_forecast_chart(
@@ -448,7 +447,6 @@ with st.container(border=True):
             ]
         )
         combined_tbl = pd.concat([hist_tbl, next_row], ignore_index=True)
-        # If forecast month is in the historical dataset (walk-forward selection), attach actual for reference
         actual_lookup = commodity_full.set_index("date")["price"].to_dict()
         combined_tbl["Actual (if observed)"] = combined_tbl["date"].map(actual_lookup)
         combined_tbl["Month"] = pd.to_datetime(combined_tbl["date"]).dt.strftime("%b %Y")
@@ -478,23 +476,22 @@ with st.container(border=True):
 left_col, right_col = st.columns([1.05, 1.0], gap="medium")
 
 with left_col:
-    with st.container(border=True):
-        dl, dr = st.columns([3.5, 1.2], vertical_alignment="center")
-        with dl:
-            st.subheader("Main Forecast Drivers")
-        with dr:
-            st.caption("SHAP XAI" if top_drivers else "SHAP UNAVAILABLE")
+    with card("pf_drivers"):
+        card_header(
+            "Main Forecast Drivers",
+            (
+                "Feature contributions to the predicted next-month price (SHAP TreeExplainer)"
+                if top_drivers
+                else f"SHAP TreeExplainer unavailable · Historical Pearson correlations with {selected_commodity} MoM % change"
+            ),
+            badge="SHAP XAI" if top_drivers else "SHAP UNAVAILABLE",
+            badge_variant="lime" if top_drivers else "neutral",
+        )
 
         if top_drivers:
-            st.caption("Feature contributions to the predicted next-month price (SHAP TreeExplainer)")
             drivers_df = pd.DataFrame(top_drivers)
             is_shap = True
         else:
-            st.caption(
-                "`shap.TreeExplainer` is not connected (`top_drivers` is empty). "
-                "Showing real historical Pearson correlations between candidate features and "
-                f"{selected_commodity} MoM % price changes as an analytical reference."
-            )
             drivers_df = compute_historical_correlations(commodity_up_to_base)
             is_shap = False
 
@@ -509,13 +506,11 @@ with left_col:
             st.metric(
                 label=f"Current observation ({base_date.strftime('%b %Y')})",
                 value=f"{current_price:.2f} EGP",
-                border=True,
             )
         with b2:
             st.metric(
                 label=f"Forecast output ({selected_forecast_month.strftime('%b %Y')})",
                 value=f"{pred_price:.2f} EGP" if model_connected else "Pending model",
-                border=True,
             )
 
         with st.expander("View driver values"):
@@ -532,13 +527,13 @@ with left_col:
             )
 
 with right_col:
-    with st.container(border=True):
-        wl, wr = st.columns([3.5, 1.2], vertical_alignment="center")
-        with wl:
-            st.subheader("What-If Simulator")
-            st.caption("Adjust assumptions and compare with the baseline.")
-        with wr:
-            st.caption("LIVE SIMULATOR" if model_connected else "MODEL REQUIRED")
+    with card("pf_simulator"):
+        card_header(
+            "What-If Simulator",
+            "Adjust assumptions and compare with the baseline.",
+            badge="LIVE SIMULATOR" if model_connected else "MODEL REQUIRED",
+            badge_variant="lime" if model_connected else "orange",
+        )
 
         if not model_connected:
             st.info(
@@ -613,23 +608,23 @@ with right_col:
                 scen_pct = float(scen_out["predicted_pct_change"])
                 diff_baseline = scen_price - pred_price
                 s1, s2, s3 = st.columns(3)
-                s1.metric("Scenario Forecast Price", f"{scen_price:.2f} EGP", border=True)
-                s2.metric("Scenario Price Change", f"{scen_pct:+.1f}%", border=True)
-                s3.metric("Difference from Baseline", f"{diff_baseline:+.2f} EGP", border=True)
+                s1.metric("Scenario Forecast Price", f"{scen_price:.2f} EGP")
+                s2.metric("Scenario Price Change", f"{scen_pct:+.1f}%")
+                s3.metric("Difference from Baseline", f"{diff_baseline:+.2f} EGP")
             else:
                 s1, s2, s3 = st.columns(3)
-                s1.metric("Scenario Forecast Price", "N/A", delta="Model not connected", delta_color="off", delta_arrow="off", border=True)
-                s2.metric("Scenario Price Change", "N/A", delta="Model not connected", delta_color="off", delta_arrow="off", border=True)
-                s3.metric("Difference from Baseline", "N/A", delta="Model not connected", delta_color="off", delta_arrow="off", border=True)
+                s1.metric("Scenario Forecast Price", "N/A", delta="Model not connected", delta_color="off", delta_arrow="off")
+                s2.metric("Scenario Price Change", "N/A", delta="Model not connected", delta_color="off", delta_arrow="off")
+                s3.metric("Difference from Baseline", "N/A", delta="Model not connected", delta_color="off", delta_arrow="off")
                 st.caption(
                     f"Applied shock vs. baseline: USD {usd_delta:+.2f} EGP · "
                     f"Inflation {inf_delta:+.2f} pp · Temp anomaly {temp_delta:+.2f} °C"
                 )
         else:
             s1, s2, s3 = st.columns(3)
-            s1.metric("Scenario Forecast Price", "—", border=True)
-            s2.metric("Scenario Price Change", "—", border=True)
-            s3.metric("Difference from Baseline", "—", border=True)
+            s1.metric("Scenario Forecast Price", "—")
+            s2.metric("Scenario Price Change", "—")
+            s3.metric("Difference from Baseline", "—")
             st.caption("Set assumptions, then select Run Scenario. Results update only when submitted.")
 
         st.caption("One-month horizon · All other features held constant · Form resets when commodity or forecast month changes.")
@@ -647,4 +642,4 @@ with st.expander("Input snapshot & forecast methodology — Available fields & i
         """
     )
 
-st.caption("FoodWise Egypt · Turning market data into food security insights.")
+footer()
