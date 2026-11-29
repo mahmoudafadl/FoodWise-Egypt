@@ -1,0 +1,58 @@
+filter_id,filter_en,category_en,mean_abs_change,std_change,no_change_share
+196,Onion,Vegetables & Fruits,8.557,12.487,0.137
+3013,Potato,Vegetables & Fruits,10.319,13.933,0.065
+3351,Tomato,Vegetables & Fruits,23.221,32.123,0.065
+5696,Domestic Duck,Poultry & Eggs,2.327,4.223,0.169
+5702,Stored Full Crème White Cheese,Milk & Dairy,1.434,2.406,0.315
+5706,Unpacked Tahina,Grains & Legumes,2.125,4.337,0.339
+5707,Unpacked Halva,Grains & Legumes,2.022,3.506,0.339
+5732,Broad Beans,Grains & Legumes,2.555,4.5,0.202
+5743,Green Beans,Vegetables & Fruits,22.162,33.032,0.04
+5762,Citrus,Vegetables & Fruits,22.154,32.932,0.065
+5795,Young age buffalo with bones,Red Meats,1.679,3.655,0.234
+5815,Farm Cheese,Milk & Dairy,1.643,2.552,0.315
+5820,Unpacked Pasta,Grains & Legumes,1.876,4.483,0.379
+5830,Black Pepper Grain,Groceries & Spices,2.546,5.19,0.218
+5840,Sun Flower Oil,Oils & Fats,2.089,4.869,0.379
+5881,Medium size Cabbag,Vegetables & Fruits,8.484,13.717,0.161
+5885,Medium size Cucumber,Vegetables & Fruits,11.101,14.278,0.089
+5887,Small size Squash,Vegetables & Fruits,9.98,13.421,0.113
+5890,Small size Banana,Vegetables & Fruits,7.2,10.232,0.129
+5897,Imported frozen buffalo meat,Red Meats,1.964,4.053,0.306
+5900,Domestic frozen slaughtered white chicken,Poultry & Eggs,2.625,4.824,0.234
+5916,Buffalo Butter,Milk & Dairy,1.874,3.573,0.339
+5918,Unpacked Buffalo butter,Milk & Dairy,1.742,2.882,0.258
+5921,Unpacked Imported Cattle’s Butter,Milk & Dairy,2.264,3.67,0.218
+5922,Packed Honey,Grains & Legumes,1.983,7.04,0.363
+5929,Unpacked Rice,Grains & Legumes,3.183,5.497,0.282
+5931,Packed Sugar,Grains & Legumes,2.622,5.515,0.427
+5946,Cotton Seed Oil,Oils & Fats,2.449,5.495,0.419
+5948,Corn Oil,Oils & Fats,2.057,4.758,0.395
+5953,Garlic,Vegetables & Fruits,7.758,13.25,0.202
+6628,Eggplant,Vegetables & Fruits,11.268,18.204,0.105
+6651,Yellow Currot without leaps,Vegetables & Fruits,10.376,14.574,0.129
+6653,Green Papper,Vegetables & Fruits,11.098,15.015,0.081
+6664,Dry Beans,Grains & Legumes,2.708,5.359,0.242
+6724,Frozen Macrill fish,Fish & Seafood,2.597,3.639,0.218
+6744,Tilapia Fish,Fish & Seafood,3.344,5.083,0.081
+6767,Frozen Macaroni fish,Fish & Seafood,4.67,13.224,0.218
+6794,Crushed Lentil,Grains & Legumes,2.215,5.427,0.347
+6849,Catefish,Fish & Seafood,2.745,5.229,0.218
+6862,Farm Chicken,Poultry & Eggs,6.587,9.33,0.081
+6910,Domestic Chicken,Poultry & Eggs,3.927,6.053,0.089
+6964,Middle age buffalo & cattle (net meat),Red Meats,1.827,3.605,0.185
+6969,Normal Wheat,Grains & Legumes,2.079,3.988,0.339
+6971,Unpacked Wheat Flour 72%,Grains & Legumes,2.758,6.033,0.331
+6989,Cumin,Groceries & Spices,2.33,4.706,0.274
+6990,Lentil,Grains & Legumes,2.556,5.355,0.258
+7005,Sheep meat with bones,Red Meats,1.717,3.533,0.21
+7006,Crushed Beans,Grains & Legumes,2.231,5.18,0.282
+7043,Packed White Rice,Grains & Legumes,2.674,4.594,0.242
+7055,Mullet Fish,Fish & Seafood,2.648,3.866,0.105
+7084,Medium size Pidgeon,Poultry & Eggs,1.603,2.805,0.258
+7107,Apricot Jam,Grains & Legumes,1.798,3.699,0.419
+7110,Unpacked Molasses,Grains & Legumes,2.06,3.685,0.379
+7118,Old Roumi Cheese,Milk & Dairy,1.531,2.337,0.29
+7134,Pack of Tea,Grains & Legumes,1.982,4.367,0.492
+7140,Fresh Milk,Milk & Dairy,1.605,2.897,0.395
+9999,Farm Eggs (Single),Poultry & Eggs,3.09,5.144,0.29
