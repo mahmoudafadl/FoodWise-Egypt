@@ -343,72 +343,6 @@ chart_df = df[
 
 primary_df = chart_df[chart_df["filter_en"] == selected_commodity].sort_values("date")
 
-# 4. Main Chart Section: Historical monthly prices
-with card("pe_chart"):
-    ch_l, ch_r = st.columns([3.2, 1.6], vertical_alignment="center")
-    with ch_l:
-        series_label = (
-            selected_commodity
-            if len(selected_series) == 1
-            else f"{selected_commodity} + {len(selected_series) - 1} comparison(s)"
-        )
-        card_header(
-            "Historical monthly prices",
-            f"{series_label} · {start_date.strftime('%b %Y')} – {end_date.strftime('%b %Y')}",
-        )
-    with ch_r:
-        st.segmented_control(
-            "Time window",
-            options=["Full history", "5 years", "1 year"],
-            selection_mode="single",
-            key="pe_horizon",
-            on_change=_apply_horizon,
-            label_visibility="collapsed",
-            width="stretch",
-        )
-
-    st.caption("Hover for monthly details · Drag to zoom")
-    if chart_df.empty:
-        st.info("No price observations found in the selected date range.")
-    else:
-        st.plotly_chart(
-            render_price_chart(chart_df, selected_series),
-            width="stretch",
-            config={"displayModeBar": False},
-        )
-
-    with st.expander("View chart data as a table"):
-        table_df = chart_df[
-            ["date", "filter_en", "category_en", "price", "mom_pct", "usd_sell_end"]
-        ].copy()
-        table_df["date"] = table_df["date"].dt.strftime("%Y-%m")
-        table_df = table_df.rename(
-            columns={
-                "date": "Month",
-                "filter_en": "Commodity",
-                "category_en": "Category",
-                "price": "Price (EGP)",
-                "mom_pct": "MoM Change (%)",
-                "usd_sell_end": "USD/EGP Sell End",
-            }
-        )
-        st.dataframe(
-            table_df,
-            hide_index=True,
-            width="stretch",
-            column_config={
-                "Price (EGP)": st.column_config.NumberColumn("Price (EGP)", format="%.2f"),
-                "MoM Change (%)": st.column_config.NumberColumn("MoM Change (%)", format="%+.1f%%"),
-                "USD/EGP Sell End": st.column_config.NumberColumn("USD/EGP Sell End", format="%.2f"),
-            },
-        )
-
-    n_months_in_range = int(primary_df["date"].nunique())
-    ft_l, ft_r = st.columns([4, 1])
-    with ft_l:
-        st.caption("Monthly observations in EGP from CAPMAS master dataset.")
-    with ft_r:
-        st.caption(f"{n_months_in_range} months")
 
 # 5. KPI Section: <Selected Commodity> at a glance
 section_header(
@@ -485,6 +419,76 @@ else:
         f"{peak_date_label} · Maximum monthly observation",
         ORANGE,
     )
+
+
+# 4. Main Chart Section: Historical monthly prices
+with card("pe_chart"):
+    ch_l, ch_r = st.columns([3.2, 1.6], vertical_alignment="center")
+    with ch_l:
+        series_label = (
+            selected_commodity
+            if len(selected_series) == 1
+            else f"{selected_commodity} + {len(selected_series) - 1} comparison(s)"
+        )
+        card_header(
+            "Historical monthly prices",
+            f"{series_label} · {start_date.strftime('%b %Y')} – {end_date.strftime('%b %Y')}",
+        )
+    with ch_r:
+        st.segmented_control(
+            "Time window",
+            options=["Full history", "5 years", "1 year"],
+            selection_mode="single",
+            key="pe_horizon",
+            on_change=_apply_horizon,
+            label_visibility="collapsed",
+            width="stretch",
+        )
+
+    st.caption("Hover for monthly details · Drag to zoom")
+    if chart_df.empty:
+        st.info("No price observations found in the selected date range.")
+    else:
+        st.plotly_chart(
+            render_price_chart(chart_df, selected_series),
+            width="stretch",
+            config={"displayModeBar": False},
+        )
+
+    with st.expander("View chart data as a table"):
+        table_df = chart_df[
+            ["date", "filter_en", "category_en", "price", "mom_pct", "usd_sell_end"]
+        ].copy()
+        table_df["date"] = table_df["date"].dt.strftime("%Y-%m")
+        table_df = table_df.rename(
+            columns={
+                "date": "Month",
+                "filter_en": "Commodity",
+                "category_en": "Category",
+                "price": "Price (EGP)",
+                "mom_pct": "MoM Change (%)",
+                "usd_sell_end": "USD/EGP Sell End",
+            }
+        )
+        st.dataframe(
+            table_df,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Price (EGP)": st.column_config.NumberColumn("Price (EGP)", format="%.2f"),
+                "MoM Change (%)": st.column_config.NumberColumn("MoM Change (%)", format="%+.1f%%"),
+                "USD/EGP Sell End": st.column_config.NumberColumn("USD/EGP Sell End", format="%.2f"),
+            },
+        )
+
+    n_months_in_range = int(primary_df["date"].nunique())
+    ft_l, ft_r = st.columns([4, 1])
+    with ft_l:
+        st.caption("Monthly observations in EGP from CAPMAS master dataset.")
+    with ft_r:
+        st.caption(f"{n_months_in_range} months")
+
+
 
 # 6. Section: Economic context & event notes
 with card("pe_context"):
