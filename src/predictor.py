@@ -3,7 +3,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-MODELS_DIR = Path("models")
+MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 
 
 def load_model_artifacts():
@@ -11,7 +11,10 @@ def load_model_artifacts():
     model_path = MODELS_DIR / "best_forecast_model.joblib"
     if not model_path.exists():
         return None
-    return joblib.load(model_path)
+    try:
+        return joblib.load(model_path)
+    except Exception:
+        return None
 
 
 def predict_next_month(row_features: pd.DataFrame, current_price: float) -> dict:
