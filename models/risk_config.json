@@ -1,0 +1,104 @@
+{
+  "model": "LightGBM",
+  "last_data_month": "2026-06-01",
+  "oof_range": [
+    "2019-06-01",
+    "2026-05-01"
+  ],
+  "surge_threshold_pct": {
+    "Veg": 10.0,
+    "Other": 5.0
+  },
+  "volatile_category": "Vegetables & Fruits",
+  "z_score": {
+    "std_floor": 1.0,
+    "alert_abs_z": 2.0,
+    "months_window": 12
+  },
+  "isolation_forest": {
+    "features": [
+      "z",
+      "change",
+      "std6"
+    ],
+    "alert_quantile": 0.95,
+    "history_alert_threshold": 0.582077573083403
+  },
+  "risk_quantiles": {
+    "medium": 0.7,
+    "high": 0.9
+  },
+  "risk_cutoffs": {
+    "Veg": {
+      "medium": 5.469632115720769,
+      "high": 12.338797097946825
+    },
+    "Other": {
+      "medium": 1.7066104005950864,
+      "high": 3.938290189758142
+    }
+  },
+  "risk_validation_test_periods": {
+    "High": {
+      "rows": 238,
+      "surges": 94,
+      "surge_rate": 0.395
+    },
+    "Medium": {
+      "rows": 557,
+      "surges": 82,
+      "surge_rate": 0.1472
+    },
+    "Low": {
+      "rows": 1257,
+      "surges": 63,
+      "surge_rate": 0.0501
+    }
+  },
+  "stable_threshold_pct": 1.0,
+  "error_range_pts": {
+    "Veg": {
+      "low": -13.45181092062353,
+      "high": 16.30222455656928
+    },
+    "Other": {
+      "low": -3.2491461134335813,
+      "high": 3.198451035644012
+    }
+  },
+  "error_range_quantiles": [
+    0.1,
+    0.9
+  ],
+  "model_accuracy": {
+    "all_periods": {
+      "All": {
+        "rows": 4788,
+        "RMSE": 8.741,
+        "MAE": 4.128,
+        "direction_accuracy": 0.738
+      },
+      "Veg": {
+        "rows": 1092,
+        "RMSE": 15.848,
+        "MAE": 9.957,
+        "direction_accuracy": 0.713
+      },
+      "Other": {
+        "rows": 3696,
+        "RMSE": 4.977,
+        "MAE": 2.405,
+        "direction_accuracy": 0.748
+      }
+    },
+    "holdout": {
+      "All": {
+        "rows": 1368,
+        "RMSE": 8.15,
+        "MAE": 3.628,
+        "direction_accuracy": 0.688
+      }
+    }
+  },
+  "created_with": "notebook 05"
+}
