@@ -1,9 +1,13 @@
-"""Shared data loaders and UI formatting utilities for Streamlit pages."""
+"""Shared data loaders for Streamlit pages."""
+import json
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
-PROCESSED_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
+ROOT_DIR = Path(__file__).resolve().parents[1]
+PROCESSED_DIR = ROOT_DIR / "data" / "processed"
+MODELS_DIR = ROOT_DIR / "models"
 
 
 @st.cache_data(show_spinner=False)
@@ -22,3 +26,29 @@ def load_weather_regions() -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame()
     return pd.read_csv(path)
+
+
+# ---- Risk files written by src/train_risk.py (python -m src.train_risk) ----
+@st.cache_data(show_spinner=False)
+def load_risk_summary() -> pd.DataFrame:
+    """One row per item: forecast for the month after the last data month, risk level, drivers, explanation."""
+    path = MODELS_DIR / "risk_summary.csv"
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path, parse_dates=["last_data_month", "forecast_month"])
+
+
+@st.cache_data(show_spinner=False)
+def load_alerts() -> pd.DataFrame:
+    """Every item and month: out-of-sample backtest rows + the live forecast (source = backtest / live)."""
+    path = MODELS_DIR / "alerts.csv"
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path, parse_dates=["date", "forecast_month"])
+
+
+@st.cache_data(show_spinner=False)
+def load_risk_config() -> dict:
+    """Cutoffs, ranges and validation numbers."""
+    path = MODELS_DIR / "risk_config.json"
+    return json.loads(path.read_text()) if path.exists() else {}
