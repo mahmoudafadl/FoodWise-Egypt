@@ -125,4 +125,3 @@ streamlit run app/main.py
 - **Sara Elbably**
 - **Basmala Sobhy**
 - **Mostafa Ahmed**
-- **Omar Afifi**
