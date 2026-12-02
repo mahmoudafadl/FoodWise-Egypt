@@ -1,7 +1,7 @@
 """Price Forecast page for the FoodWise Egypt Streamlit dashboard.
 
-The forecast, risk level, range and drivers are precomputed by src/train_risk.py and read from
-models/risk_summary.csv. Only the What-If simulator runs the model live (src/predictor.py).
+Nothing is calculated here: the forecast, risk level, range and drivers are precomputed by
+src/train_risk.py and read from models/risk_summary.csv (history for the backtest: models/alerts.csv).
 """
 from pathlib import Path
 import sys
@@ -17,7 +17,6 @@ for p in (str(APP_DIR), str(ROOT_DIR)):
         sys.path.insert(0, p)
 
 from sidebar import render_sidebar
-from src import predictor
 from theme import (
     INK,
     INK_2,
@@ -42,29 +41,6 @@ st.set_page_config(
 )
 apply_theme()
 render_sidebar()
-
-VOLATILE_CATEGORY = "Vegetables & Fruits"
-
-
-# ---------------------------------------------------------------------------
-# Cached model access (used only by the What-If simulator)
-# ---------------------------------------------------------------------------
-@st.cache_resource(show_spinner=False)
-def get_model_bundle():
-    return predictor.load_model_artifacts()
-
-
-@st.cache_resource(show_spinner=False)
-def get_explainer():
-    bundle = get_model_bundle()
-    return predictor.build_explainer(bundle) if bundle is not None else None
-
-
-@st.cache_data(show_spinner=False)
-def get_latest_rows(_raw_df: pd.DataFrame) -> pd.DataFrame | None:
-    """Model features of every item for the latest month (built once, then cached)."""
-    bundle = get_model_bundle()
-    return predictor.latest_feature_rows(_raw_df, bundle) if bundle is not None else None
 
 
 # ---------------------------------------------------------------------------
@@ -248,8 +224,6 @@ commodity_full["mom_pct"] = commodity_full["price"].pct_change() * 100.0
 hist_12m = commodity_full.tail(12).copy()
 current_price = float(commodity_full["price"].iloc[-1])
 item_id = int(commodity_full["filter_id"].iloc[-1])
-item_category = commodity_full["category_en"].iloc[-1]
-item_group = "Veg" if item_category == VOLATILE_CATEGORY else "Other"
 
 item_forecast = summary[summary["filter_en"] == sel_name] if not summary.empty else summary
 has_forecast = len(item_forecast) == 1
@@ -274,8 +248,7 @@ page_header(
 if has_forecast:
     st.info(
         f"**Forecast for {forecast_label}**, based on official CAPMAS data up to {latest_date.strftime('%B %Y')}. "
-        "Forecasts are precomputed for all items (`src/train_risk.py`) and read from `models/risk_summary.csv`. "
-        "Only the What-If simulator below runs the model live.",
+        "Forecasts are precomputed for all items (`src/train_risk.py`) and read from `models/risk_summary.csv`.",
         icon=":material/info:",
     )
 else:
@@ -389,118 +362,32 @@ with card("pf_chart"):
                 "Each forecast was made by a model that had not seen that month (out-of-sample)."
             )
 
-# 6. Drivers and What-If
-left_col, right_col = st.columns([1.05, 1.0], gap="medium")
-
-with left_col:
-    with card("pf_drivers"):
-        card_header(
-            "Top Factors Affecting Predicted Monthly Change",
-            "SHAP contributions to the predicted MoM % change, grouped into readable drivers.",
-            badge="SHAP XAI" if has_forecast else "UNAVAILABLE",
-            badge_variant="lime" if has_forecast else "neutral",
+# 6. Drivers
+with card("pf_drivers"):
+    card_header(
+        "Top Factors Affecting Predicted Monthly Change",
+        "SHAP contributions to the predicted MoM % change, grouped into readable drivers.",
+        badge="SHAP XAI" if has_forecast else "UNAVAILABLE",
+        badge_variant="lime" if has_forecast else "neutral",
+    )
+    if has_forecast:
+        drivers_df = pd.DataFrame(
+            [{"Driver": fc[f"driver_{k}"], "Value": float(fc[f"driver_{k}_value"])} for k in (1, 2, 3)]
         )
-        if has_forecast:
-            drivers_df = pd.DataFrame(
-                [{"Driver": fc[f"driver_{k}"], "Value": float(fc[f"driver_{k}_value"])} for k in (1, 2, 3)]
-            )
-            st.plotly_chart(render_drivers_chart(drivers_df), width="stretch", config={"displayModeBar": False})
-            st.caption(
-                "The three largest groups. This explains why the **model** gave this number; "
-                "it does not prove why prices will really move."
-            )
-        else:
-            st.info("Driver explanations need `models/risk_summary.csv` (`python -m src.train_risk`).", icon=":material/info:")
-
-with right_col:
-    with card("pf_simulator"):
-        card_header(
-            "What-If Simulator",
-            "Change the latest conditions and re-run the model for this item.",
-            badge="LIVE MODEL",
-            badge_variant="orange",
-        )
-
-        # Defaults = latest official values (June 2026). A live API value can be passed here as the default.
-        latest_row = raw_df[(raw_df["filter_id"] == item_id) & (raw_df["date"] == latest_date)].iloc[0]
+        st.plotly_chart(render_drivers_chart(drivers_df), width="stretch", config={"displayModeBar": False})
         st.caption(
-            f"The model reads four conditions: the monthly USD change, average farm-region temperature, "
-            f"heatwave days and cold days. Starting values are the official values for {latest_date.strftime('%B %Y')}."
+            "The three largest groups. This explains why the **model** gave this number; "
+            "it does not prove why prices will really move."
         )
-        in1, in2 = st.columns(2)
-        in3, in4 = st.columns(2)
-        with in1:
-            sim_usd = st.number_input("USD/EGP monthly change (%)", min_value=-30.0, max_value=50.0,
-                                      value=round(float(latest_row["usd_mom_pct"]), 2), step=0.5, key="pf_sim_usd")
-        with in2:
-            sim_temp = st.number_input("Farm-region temperature (°C)", min_value=0.0, max_value=45.0,
-                                       value=round(float(latest_row["nat_agro_temp_mean"]), 2), step=0.5, key="pf_sim_temp")
-        with in3:
-            sim_heat = st.number_input("Heatwave days (35°C+)", min_value=0.0, max_value=31.0,
-                                       value=round(float(latest_row["nat_heatwave_days_avg"]), 1), step=1.0, key="pf_sim_heat")
-        with in4:
-            sim_cold = st.number_input("Cold days (7°C or less)", min_value=0.0, max_value=31.0,
-                                       value=round(float(latest_row["nat_cold_days_avg"]), 1), step=1.0, key="pf_sim_cold")
-
-        run = st.button("Run Scenario", type="primary", width="stretch", key="pf_sim_run")
-        if run:
-            bundle = get_model_bundle()
-            rows = get_latest_rows(raw_df) if bundle is not None else None
-            if bundle is None or rows is None:
-                st.session_state.pop("pf_sim", None)
-                st.error("The forecasting model could not be loaded in this environment, so scenarios are unavailable.")
-            else:
-                try:
-                    base_row = rows[rows["filter_id"] == item_id]
-                    scenario_row = predictor.apply_scenario(
-                        base_row, usd_mom_pct=sim_usd, nat_agro_temp_mean=sim_temp,
-                        nat_heatwave_days_avg=sim_heat, nat_cold_days_avg=sim_cold,
-                    )
-                    explainer = get_explainer()
-                    st.session_state["pf_sim"] = {
-                        "item": sel_name,
-                        "base": predictor.predict_next_month(base_row, current_price, bundle, config, explainer, item_group),
-                        "scenario": predictor.predict_next_month(scenario_row, current_price, bundle, config, explainer, item_group),
-                    }
-                except Exception as exc:        # for example shap is not installed
-                    st.session_state.pop("pf_sim", None)
-                    st.error(f"The scenario could not be calculated: {exc}")
-
-        st.divider()
-        st.markdown("**Scenario results**")
-        sim = st.session_state.get("pf_sim")
-        if sim and sim["item"] == sel_name:
-            base, scen = sim["base"], sim["scenario"]
-            diff_pp = scen["predicted_pct_change"] - base["predicted_pct_change"]
-            diff_egp = scen["predicted_price"] - base["predicted_price"]
-            s1, s2, s3 = st.columns(3)
-            s1.metric("Scenario Forecast Price (EGP)", f"{scen['predicted_price']:.2f}")
-            s2.metric("Scenario Monthly Change (MoM %)", f"{scen['predicted_pct_change']:+.1f}%")
-            s3.metric("Difference from Baseline", f"{diff_pp:+.2f} pts", f"{diff_egp:+.2f} EGP", delta_color="off")
-            st.caption(f"Direction: {base['direction']} to {scen['direction']} · Risk: {base['risk_level']} to {scen['risk_level']}")
-
-            labels = predictor.group_labels()
-            compare = pd.DataFrame({"Baseline": base["contributions"], "Scenario": scen["contributions"]})
-            compare["Change"] = compare["Scenario"] - compare["Baseline"]
-            compare.index = [labels.get(i, i) for i in compare.index]
-            with st.expander("What changed inside the model (% points)"):
-                st.dataframe(compare.round(2), width="stretch")
-            if abs(diff_pp) < 0.5:
-                st.info("These changes barely move this item's forecast: exchange rate and weather are weak signals in the model.", icon=":material/info:")
-        else:
-            s1, s2, s3 = st.columns(3)
-            s1.metric("Scenario Forecast Price (EGP)", "Run a scenario")
-            s2.metric("Scenario Monthly Change (MoM %)", "Run a scenario")
-            s3.metric("Difference from Baseline", "Run a scenario")
-        st.caption("The baseline is the stored forecast. On average a 5% dollar move shifts a forecast by about 1 point, but by several points for some items.")
+    else:
+        st.info("Driver explanations need `models/risk_summary.csv` (`python -m src.train_risk`).", icon=":material/info:")
 
 # 7. Methodology
 with st.expander("Forecast methodology and data flow"):
     st.markdown(
         f"""
         - **Forecast target:** {forecast_label}, one month after the last official CAPMAS data ({latest_date.strftime('%B %Y')}).
-        - **Stored results:** `models/risk_summary.csv` (forecast, range, direction, risk, drivers) and `models/alerts.csv` (history for the backtest). They are rebuilt with `python -m src.train_risk` when new data arrives.
-        - **Live part:** only the What-If simulator calls the saved model (`src/predictor.py`) for the selected item.
+        - **Stored results:** `models/risk_summary.csv` (forecast, range, direction, risk, drivers) and `models/alerts.csv` (history for the backtest). Both are rebuilt with `python -m src.train_risk` when new data arrives; the page itself never loads the model.
         - **Direction:** Up or Down when the forecast is at least 1 percentage point, otherwise Stable.
         - **Risk level:** based on the size of the forecast, with separate cutoffs for Vegetables & Fruits and other items.
         - **Range:** the 10th to 90th percentile of past out-of-sample errors, separately for vegetables and other items.
