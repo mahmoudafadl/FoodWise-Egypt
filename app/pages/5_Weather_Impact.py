@@ -11,6 +11,7 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from i18n import REGION_LABELS_AR, build_item_ar_map, fmt_month, is_ar, item_label, t
 from sidebar import render_sidebar
 from theme import (
     INK,
@@ -37,47 +38,54 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-apply_theme()
 render_sidebar()
+apply_theme()
+ar = is_ar()
 
 REGION_LABELS = {
-    "Greater_Cairo": "Greater Cairo",
-    "West_Delta_Beheira": "Beheira (West Delta)",
-    "East_Delta_Sharqia": "Sharqia (East Delta)",
-    "Upper_Egypt_Minya": "Minya (Upper Egypt)",
+    "Greater_Cairo": ("Greater Cairo", REGION_LABELS_AR["Greater_Cairo"]),
+    "West_Delta_Beheira": ("Beheira (West Delta)", REGION_LABELS_AR["West_Delta_Beheira"]),
+    "East_Delta_Sharqia": ("Sharqia (East Delta)", REGION_LABELS_AR["East_Delta_Sharqia"]),
+    "Upper_Egypt_Minya": ("Minya (Upper Egypt)", REGION_LABELS_AR["Upper_Egypt_Minya"]),
 }
 
 COMPARE_METRICS = {
-    "Mean temperature (°C)": ("temp_mean", "mean", "°C"),
-    "Total precipitation (mm)": ("precip_sum", "sum", "mm"),
-    "Heatwave days (days)": ("heatwave_days", "sum", "days"),
-    "Cold days (days)": ("cold_days", "sum", "days"),
-    "Mean relative humidity (%)": ("humidity_mean", "mean", "%"),
-    "Peak max temperature (°C)": ("temp_max", "max", "°C"),
+    "Mean temperature (°C)": ("temp_mean", "mean", "°C", "متوسط الحرارة (°C)"),
+    "Total precipitation (mm)": ("precip_sum", "sum", "mm", "إجمالي الأمطار (مم)"),
+    "Heatwave days (days)": ("heatwave_days", "sum", "days", "أيام الموجات الحارة"),
+    "Cold days (days)": ("cold_days", "sum", "days", "أيام البرودة الشديدة"),
+    "Mean relative humidity (%)": ("humidity_mean", "mean", "%", "متوسط الرطوبة النسبية (%)"),
+    "Peak max temperature (°C)": ("temp_max", "max", "°C", "أعلى حرارة عظمى (°C)"),
 }
 
 WEATHER_VARS = {
-    "Mean temperature (°C)": ("temp_mean", "°C"),
-    "Max temperature (°C)": ("temp_max", "°C"),
-    "Min temperature (°C)": ("temp_min", "°C"),
-    "Total precipitation (mm)": ("precip_sum", "mm"),
-    "Relative humidity (%)": ("humidity_mean", "%"),
-    "Heatwave days": ("heatwave_days", "days"),
-    "Cold days": ("cold_days", "days"),
+    "Mean temperature (°C)": ("temp_mean", "°C", "متوسط الحرارة (°C)"),
+    "Max temperature (°C)": ("temp_max", "°C", "أقصى حرارة (°C)"),
+    "Min temperature (°C)": ("temp_min", "°C", "أدنى حرارة (°C)"),
+    "Total precipitation (mm)": ("precip_sum", "mm", "إجمالي الأمطار (مم)"),
+    "Relative humidity (%)": ("humidity_mean", "%", "الرطوبة النسبية (%)"),
+    "Heatwave days": ("heatwave_days", "days", "أيام الموجات الحارة"),
+    "Cold days": ("cold_days", "days", "أيام البرودة الشديدة"),
 }
 
 PRICE_MEASURES = {
-    "Price change (% MoM)": ("price_mom_pct", "% MoM"),
-    "Price level (EGP)": ("price", "EGP"),
+    "Price change (% MoM)": ("price_mom_pct", "% MoM", "التغير الشهري للسعر (%)"),
+    "Price level (EGP)": ("price", "EGP", "مستوى السعر (جنيه)"),
 }
+
+
+def reg_disp(reg_key: str) -> str:
+    pair = REGION_LABELS.get(reg_key)
+    if not pair:
+        return reg_key
+    return pair[1] if is_ar() else pair[0]
 
 
 @st.cache_data(show_spinner=False)
 def prepare_weather_data(raw_weather: pd.DataFrame) -> pd.DataFrame:
-    """Add timestamp date column and display region labels to regional weather data."""
+    """Add timestamp date column to regional weather data."""
     w = raw_weather.copy()
     w["date"] = pd.to_datetime(dict(year=w["year"], month=w["month"], day=1))
-    w["region_label"] = w["region"].map(REGION_LABELS).fillna(w["region"])
     return w.sort_values(["region", "date"])
 
 
@@ -95,9 +103,10 @@ def render_regional_comparison_chart(
     compare_label: str,
 ) -> tuple[go.Figure, pd.DataFrame]:
     """Build a horizontal bar chart comparing all 4 regions over the selected period."""
-    col, agg, unit = COMPARE_METRICS[compare_label]
+    col, _, unit, ar_lbl = COMPARE_METRICS[compare_label]
+    disp_metric = ar_lbl if is_ar() else compare_label
     grouped = (
-        weather_window.groupby(["region", "region_label"], as_index=False)
+        weather_window.groupby("region", as_index=False)
         .agg(
             temp_mean=("temp_mean", "mean"),
             precip_sum=("precip_sum", "sum"),
@@ -107,17 +116,13 @@ def render_regional_comparison_chart(
             temp_max=("temp_max", "max"),
         )
     )
+    grouped["region_label"] = grouped["region"].map(reg_disp)
     order_keys = list(REGION_LABELS.keys())
-    grouped["order_idx"] = grouped["region"].apply(
-        lambda r: order_keys.index(r) if r in order_keys else 99
-    )
+    grouped["order_idx"] = grouped["region"].apply(lambda r: order_keys.index(r) if r in order_keys else 99)
     grouped = grouped.sort_values("order_idx", ascending=False)
 
     vals = grouped[col].astype(float)
-    colors = [
-        ORANGE if r == selected_region else "#D4D4D8"
-        for r in grouped["region"]
-    ]
+    colors = [ORANGE if r == selected_region else "#D4D4D8" for r in grouped["region"]]
     text_fmt = ".0f" if unit == "days" else ".1f"
 
     fig = go.Figure(
@@ -128,14 +133,14 @@ def render_regional_comparison_chart(
             marker_color=colors,
             text=[f"{v:{text_fmt}} {unit}" for v in vals],
             textposition="outside",
-            hovertemplate="<b>%{y}</b><br>" + f"{compare_label}: <b>%{{x:{text_fmt}}} {unit}</b><extra></extra>",
+            hovertemplate=f"<b>%{{y}}</b><br>{disp_metric}: <b>%{{x:{text_fmt}}} {unit}</b><extra></extra>",
         )
     )
     max_x = max(float(vals.max()), 1.0)
     fig.update_layout(
         margin=dict(l=8, r=42, t=12, b=12),
         showlegend=False,
-        xaxis=dict(title=compare_label, range=[0, max_x * 1.25], zeroline=True),
+        xaxis=dict(title=disp_metric, range=[0, max_x * 1.25], zeroline=True),
         yaxis=dict(title=None, showgrid=False),
     )
     style_chart(fig, height=265)
@@ -146,12 +151,12 @@ def render_regional_comparison_chart(
         ]
         .rename(
             columns={
-                "region_label": "Region",
-                "temp_mean": "Mean Temp (°C)",
-                "precip_sum": "Total Precip (mm)",
-                "heatwave_days": "Heatwave Days",
-                "cold_days": "Cold Days",
-                "humidity_mean": "Mean Humidity (%)",
+                "region_label": t("Region", "المنطقة"),
+                "temp_mean": t("Mean Temp (°C)", "متوسط الحرارة (°C)"),
+                "precip_sum": t("Total Precip (mm)", "إجمالي الأمطار (مم)"),
+                "heatwave_days": t("Heatwave Days", "أيام الموجات الحارة"),
+                "cold_days": t("Cold Days", "أيام البرودة"),
+                "humidity_mean": t("Mean Humidity (%)", "متوسط الرطوبة (%)"),
             }
         )
     )
@@ -166,9 +171,9 @@ def render_weather_time_chart(reg_weather: pd.DataFrame) -> go.Figure:
         go.Bar(
             x=reg_weather["date"],
             y=reg_weather["precip_sum"],
-            name="Precipitation (mm · Right axis)",
+            name=t("Precipitation (mm · Right axis)", "الأمطار (مم · المحور الأيمن)"),
             marker_color="rgba(20, 20, 20, 0.22)",
-            hovertemplate="<b>%{x|%b %Y}</b><br>Precipitation: <b>%{y:.1f} mm</b><extra></extra>",
+            hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Precipitation', 'الأمطار')}: <b>%{{y:.1f}} mm</b><extra></extra>",
         ),
         secondary_y=True,
     )
@@ -177,11 +182,11 @@ def render_weather_time_chart(reg_weather: pd.DataFrame) -> go.Figure:
         go.Scatter(
             x=reg_weather["date"],
             y=reg_weather["temp_mean"],
-            name="Mean temperature (°C · Left axis)",
+            name=t("Mean temperature (°C · Left axis)", "متوسط الحرارة (°C · المحور الأيسر)"),
             mode="lines+markers",
             line=dict(color=ORANGE, width=2.6, shape="spline", smoothing=0.35),
             marker=dict(size=6, color=ORANGE, line=dict(color="#fff", width=1.5)),
-            hovertemplate="<b>%{x|%b %Y}</b><br>Mean temp: <b>%{y:.2f} °C</b><extra></extra>",
+            hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Mean temp', 'متوسط الحرارة')}: <b>%{{y:.2f}} °C</b><extra></extra>",
         ),
         secondary_y=False,
     )
@@ -193,8 +198,8 @@ def render_weather_time_chart(reg_weather: pd.DataFrame) -> go.Figure:
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
     )
     style_chart(fig, height=300)
-    fig.update_yaxes(title_text="Temperature (°C)", secondary_y=False)
-    fig.update_yaxes(title_text="Precipitation (mm)", secondary_y=True, showgrid=False)
+    fig.update_yaxes(title_text=t("Temperature (°C)", "درجة الحرارة (°C)"), secondary_y=False)
+    fig.update_yaxes(title_text=t("Precipitation (mm)", "الأمطار (مم)"), secondary_y=True, showgrid=False)
     return fig
 
 
@@ -204,8 +209,10 @@ def render_weather_scatter(
     price_label: str,
 ) -> tuple[go.Figure, float | None, int]:
     """Render a scatter plot of monthly weather values vs. national food price measure."""
-    w_col, w_unit = WEATHER_VARS[weather_label]
-    p_col, p_unit = PRICE_MEASURES[price_label]
+    w_col, w_unit, w_ar = WEATHER_VARS[weather_label]
+    p_col, p_unit, p_ar = PRICE_MEASURES[price_label]
+    w_disp = w_ar if is_ar() else weather_label
+    p_disp = p_ar if is_ar() else price_label
 
     valid = merged_df.dropna(subset=[w_col, p_col]).copy()
     valid["month_str"] = valid["date"].dt.strftime("%b %Y")
@@ -221,25 +228,20 @@ def render_weather_scatter(
             x=valid[w_col],
             y=valid[p_col],
             mode="markers",
-            marker=dict(
-                size=9,
-                color=ORANGE,
-                opacity=0.82,
-                line=dict(color=INK, width=1),
-            ),
+            marker=dict(size=9, color=ORANGE, opacity=0.82, line=dict(color=INK, width=1)),
             customdata=valid["month_str"],
             hovertemplate=(
                 "<b>%{customdata}</b><br>"
-                f"{weather_label}: <b>%{{x:.2f}} {w_unit}</b><br>"
-                f"{price_label}: <b>%{{y:.2f}} {p_unit}</b><extra></extra>"
+                f"{w_disp}: <b>%{{x:.2f}} {w_unit}</b><br>"
+                f"{p_disp}: <b>%{{y:.2f}} {p_unit}</b><extra></extra>"
             ),
         )
     )
     fig.update_layout(
         margin=dict(l=12, r=12, t=16, b=12),
         showlegend=False,
-        xaxis=dict(title=weather_label),
-        yaxis=dict(title=f"Food {price_label.lower()}"),
+        xaxis=dict(title=w_disp),
+        yaxis=dict(title=p_disp),
     )
     return style_chart(fig, height=295), r_val, len(valid)
 
@@ -252,34 +254,25 @@ raw_weather = load_weather_regions()
 
 if raw_master.empty or raw_weather.empty:
     hero(
-        "🌦️ CLIMATE & REGIONAL SIGNALS",
-        "Weather <span>Impact</span>",
-        "Explore regional weather patterns and their relationship with food prices.",
+        t("🌦️ CLIMATE & REGIONAL SIGNALS", "🌦️ المؤشرات المناخية والإقليمية"),
+        t("Weather <span>Impact</span>", "تأثير <span>الطقس</span>"),
+        t("Explore regional weather patterns and their relationship with food prices.", "استكشف أنماط الطقس في 4 مناطق مصرية وعلاقتها بالأسعار."),
     )
-    st.warning(
-        "Required market and regional climate datasets are currently unavailable. "
-        "Please ensure the data preparation pipeline has completed."
-    )
+    st.warning(t("Required market and regional climate datasets are currently unavailable.", "بيانات السوق والمناخ الإقليمي غير متاحة حالياً."))
     st.stop()
 
+item_ar_map = build_item_ar_map(raw_master)
 weather_df = prepare_weather_data(raw_weather)
 price_df = prepare_price_data(raw_master)
 
 all_dates = [pd.Timestamp(d) for d in sorted(weather_df["date"].unique())]
 earliest_date = all_dates[0]
 latest_date = all_dates[-1]
-default_1y_start = next(
-    (d for d in all_dates if d >= latest_date - pd.DateOffset(months=11)),
-    earliest_date,
-)
+default_1y_start = next((d for d in all_dates if d >= latest_date - pd.DateOffset(months=11)), earliest_date)
 
 region_keys = list(REGION_LABELS.keys())
 all_commodities = sorted(price_df["filter_en"].unique().tolist())
-default_commodity = (
-    "Unpacked Wheat Flour 72%"
-    if "Unpacked Wheat Flour 72%" in all_commodities
-    else all_commodities[0]
-)
+default_commodity = "Unpacked Wheat Flour 72%" if "Unpacked Wheat Flour 72%" in all_commodities else all_commodities[0]
 
 if "wi_region" not in st.session_state or st.session_state["wi_region"] not in region_keys:
     st.session_state["wi_region"] = "Greater_Cairo"
@@ -315,14 +308,10 @@ def _apply_horizon() -> None:
         st.session_state["wi_end"] = latest_date
     elif horizon == "5 years":
         target_start = end_dt - pd.DateOffset(months=59)
-        st.session_state["wi_start"] = next(
-            (d for d in all_dates if d >= target_start), earliest_date
-        )
+        st.session_state["wi_start"] = next((d for d in all_dates if d >= target_start), earliest_date)
     elif horizon == "1 year":
         target_start = end_dt - pd.DateOffset(months=11)
-        st.session_state["wi_start"] = next(
-            (d for d in all_dates if d >= target_start), earliest_date
-        )
+        st.session_state["wi_start"] = next((d for d in all_dates if d >= target_start), earliest_date)
 
 
 def _sync_manual_dates() -> None:
@@ -331,7 +320,6 @@ def _sync_manual_dates() -> None:
     st.session_state["wi_horizon"] = None
 
 
-# Precompute merged dataset for export button
 exp_weather = weather_df[
     (weather_df["region"] == st.session_state["wi_region"])
     & (weather_df["date"] >= st.session_state["wi_start"])
@@ -342,12 +330,11 @@ exp_price = price_df[price_df["filter_en"] == st.session_state["wi_commodity"]][
 ]
 exp_merged = pd.merge(exp_weather, exp_price, on=["year", "month"], how="left").sort_values("date")
 
-# 1. Header
 page_header(
-    badge="🌦️ CLIMATE & REGIONAL SIGNALS",
-    title="Weather <span>Impact</span>",
-    subtitle="Explore regional weather patterns and their relationship with food prices.",
-    export_label="Export data",
+    badge=t("🌦️ CLIMATE & REGIONAL SIGNALS", "🌦️ المؤشرات المناخية والإقليمية"),
+    title=t("Weather <span>Impact</span>", "تأثير <span>الطقس</span>"),
+    subtitle=t("Explore regional weather patterns and their relationship with food prices.", "استكشف أنماط الطقس في 4 مناطق مصرية وعلاقتها بالأسعار."),
+    export_label=t("Export data", "تصدير البيانات"),
     export_data=exp_merged.to_csv(index=False).encode("utf-8"),
     export_filename=(
         f"foodwise_weather_impact_{st.session_state['wi_region'].lower()}_"
@@ -355,76 +342,75 @@ page_header(
     ),
 )
 
-# 2. Data Source Notice
 st.info(
-    f"Connected to regional Open-Meteo climate records (4 strategic Egyptian regions, "
-    f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}) aligned by month "
-    "with national CAPMAS commodity prices.",
+    t(
+        f"Connected to regional Open-Meteo climate records (4 strategic Egyptian regions, "
+        f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}) aligned by month "
+        "with national CAPMAS commodity prices.",
+        f"متصل بسجلات المناخ الإقليمية (4 مناطق استراتيجية في مصر، {fmt_month(earliest_date)} – {fmt_month(latest_date)}) متوافقة شهرياً مع أسعار السلع القومية من CAPMAS.",
+    ),
     icon=":material/info:",
 )
 
-# 3. Filter Bar
 with card("wi_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.4, 1.5, 1.1, 1.1, 0.85], vertical_alignment="bottom")
     with f1:
         selected_region: str = st.selectbox(
-            "Region",
+            t("Region", "المنطقة"),
             options=region_keys,
-            format_func=lambda r: REGION_LABELS.get(r, r),
+            format_func=reg_disp,
             key="wi_region",
         )
     with f2:
         selected_commodity: str = st.selectbox(
-            "Commodity",
+            t("Commodity", "السلعة"),
             options=all_commodities,
+            format_func=lambda x: item_label(x, item_ar_map),
             key="wi_commodity",
         )
     with f3:
         start_date: pd.Timestamp = st.selectbox(
-            "Date range (from)",
+            t("Date range (from)", "من شهر"),
             options=all_dates,
-            format_func=lambda d: d.strftime("%B %Y"),
+            format_func=lambda d: fmt_month(d),
             key="wi_start",
             on_change=_sync_manual_dates,
         )
     with f4:
         end_date: pd.Timestamp = st.selectbox(
-            "Date range (to)",
+            t("Date range (to)", "إلى شهر"),
             options=all_dates,
-            format_func=lambda d: d.strftime("%B %Y"),
+            format_func=lambda d: fmt_month(d),
             key="wi_end",
             on_change=_sync_manual_dates,
         )
     with f5:
-        st.button("Reset filters", on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
 
     c_l, c_r = st.columns([4.2, 1.0])
     with c_l:
-        st.caption("Region filters weather only. The selected commodity uses the same national CAPMAS price series in every region.")
+        st.caption(t("Region filters weather only. The selected commodity uses the same national CAPMAS price series in every region.", "فلتر المنطقة يغيّر بيانات الطقس فقط، بينما سلسلة أسعار السلعة موحدة على مستوى الجمهورية."))
     with c_r:
-        st.caption("Aligned by month")
+        st.caption(t("Aligned by month", "ربط شهري"))
 
-selected_region_label = REGION_LABELS.get(selected_region, selected_region)
+selected_region_label = reg_disp(selected_region)
+selected_comm_disp = item_label(selected_commodity, item_ar_map)
 
-weather_window = weather_df[
-    (weather_df["date"] >= start_date) & (weather_df["date"] <= end_date)
-].copy()
+weather_window = weather_df[(weather_df["date"] >= start_date) & (weather_df["date"] <= end_date)].copy()
 reg_weather = weather_window[weather_window["region"] == selected_region].sort_values("date")
 comm_price = price_df[price_df["filter_en"] == selected_commodity][
     ["year", "month", "filter_id", "filter_en", "category_en", "price", "price_mom_pct"]
 ]
 merged_df = pd.merge(reg_weather, comm_price, on=["year", "month"], how="inner").sort_values("date")
-
 n_months = len(reg_weather)
 
-# 4. Section: <Selected Region> at a glance
 section_header(
-    f"{selected_region_label} at a glance",
-    f"{n_months} selected months · Real Open-Meteo & CAPMAS data",
+    t(f"{selected_region_label} at a glance", f"مؤشرات طقس {selected_region_label}"),
+    t(f"{n_months} selected months · Open-Meteo & CAPMAS data", f"{n_months} شهراً مختاراً · بيانات Open-Meteo وCAPMAS"),
 )
 
 if reg_weather.empty:
-    st.warning("No weather observations found for the selected date range.")
+    st.warning(t("No weather observations found for the selected date range.", "لا توجد بيانات طقس في الفترة المحددة."))
     st.stop()
 
 avg_temp = float(reg_weather["temp_mean"].mean())
@@ -435,253 +421,209 @@ valid_price = merged_df.dropna(subset=["price"])
 if not valid_price.empty and pd.notna(valid_price["price_mom_pct"].iloc[-1]):
     latest_mom = float(valid_price["price_mom_pct"].iloc[-1])
     latest_mom_str = f"{latest_mom:+.1f}%"
-    latest_p_date = pd.Timestamp(valid_price["date"].iloc[-1]).strftime("%b %Y")
-    mom_delta = f"{latest_p_date} · MoM · National series (not regional)"
+    latest_p_date = fmt_month(pd.Timestamp(valid_price["date"].iloc[-1]), short=True)
+    mom_delta = f"{latest_p_date} · " + t("MoM · National series (not regional)", "شهرياً · سعر قومي")
     mom_dot = ORANGE if latest_mom > 0.05 else (LIME if latest_mom < -0.05 else INK_2)
 else:
     latest_mom_str = "N/A"
-    mom_delta = "No prior month in range"
+    mom_delta = t("No prior month in range", "لا يوجد شهر سابق")
     mom_dot = INK_2
 
 k1, k2, k3, k4 = st.columns(4, gap="medium")
-kpi(
-    k1,
-    "Average Temperature",
-    f"{avg_temp:.1f} °C",
-    "Selected-period mean · Regional temperature",
-    ORANGE,
-)
-kpi(
-    k2,
-    "Total Precipitation",
-    f"{total_precip:.1f} mm",
-    "Selected-period total · Regional rainfall",
-    INK,
-)
-kpi(
-    k3,
-    "Heatwave Days",
-    f"{total_heatwave} days",
-    "Selected-period total · Days ≥ 35°C",
-    ORANGE if total_heatwave > 0 else LIME,
-)
-kpi(
-    k4,
-    "Selected Commodity Price Change",
-    latest_mom_str,
-    mom_delta,
-    mom_dot,
-)
+kpi(k1, t("Average Temperature", "متوسط درجة الحرارة"), f"{avg_temp:.1f} °C", t("Selected-period mean · Regional temperature", "متوسط الفترة المختارة · إقليمي"), ORANGE)
+kpi(k2, t("Total Precipitation", "إجمالي الأمطار"), f"{total_precip:.1f} " + t("mm", "مم"), t("Selected-period total · Regional rainfall", "إجمالي الفترة المختارة · إقليمي"), INK)
+kpi(k3, t("Heatwave Days", "أيام الموجات الحارة"), t(f"{total_heatwave} days", f"{total_heatwave} يوم"), t("Selected-period total · Days ≥ 35°C", "أيام بحرارة ≥ 35°C"), ORANGE if total_heatwave > 0 else LIME)
+kpi(k4, t("Selected Commodity Price Change", "تغير سعر السلعة المختارة"), latest_mom_str, mom_delta, mom_dot)
 
-# 5. Middle Row: Regional weather comparison & Weather over time
 mid_l, mid_r = st.columns([1.0, 1.35], gap="medium")
+horizon_labels = {"1 year": t("1 year", "سنة واحدة"), "5 years": t("5 years", "5 سنوات"), "All": t("All", "الكل")}
 
 with mid_l:
     with card("wi_reg_comp"):
         card_header(
-            "Regional weather comparison",
-            "Same period across all four regions",
-            badge="FOUR REGIONS",
+            t("Regional weather comparison", "مقارنة الطقس بين المناطق"),
+            t("Same period across all four regions", "نفس الفترة عبر المناطق الأربع"),
+            badge=t("FOUR REGIONS", "4 مناطق"),
             badge_variant="ink",
         )
-
         compare_by = st.selectbox(
-            "Compare by",
+            t("Compare by", "المقارنة حسب"),
             options=list(COMPARE_METRICS.keys()),
+            format_func=lambda k: COMPARE_METRICS[k][3] if ar else k,
             key="wi_compare_by",
         )
-        st.caption(f"Highlighted region: **{selected_region_label}**")
+        st.caption(t(f"Highlighted region: **{selected_region_label}**", f"المنطقة المحددة: **{selected_region_label}**"))
 
-        comp_fig, comp_table = render_regional_comparison_chart(
-            weather_window=weather_window,
-            selected_region=selected_region,
-            compare_label=compare_by,
-        )
+        comp_fig, comp_table = render_regional_comparison_chart(weather_window, selected_region, compare_by)
         st.plotly_chart(comp_fig, width="stretch", config={"displayModeBar": False})
 
-        with st.expander("View four-region comparison values"):
+        with st.expander(t("View four-region comparison values", "عرض جدول مقارنة المناطق الأربع")):
+            t_col = t("Mean Temp (°C)", "متوسط الحرارة (°C)")
+            p_col = t("Total Precip (mm)", "إجمالي الأمطار (مم)")
+            h_col = t("Mean Humidity (%)", "متوسط الرطوبة (%)")
             st.dataframe(
                 comp_table,
                 hide_index=True,
                 width="stretch",
                 column_config={
-                    "Mean Temp (°C)": st.column_config.NumberColumn("Mean Temp (°C)", format="%.2f"),
-                    "Total Precip (mm)": st.column_config.NumberColumn("Total Precip (mm)", format="%.1f"),
-                    "Mean Humidity (%)": st.column_config.NumberColumn("Mean Humidity (%)", format="%.1f"),
+                    t_col: st.column_config.NumberColumn(t_col, format="%.2f"),
+                    p_col: st.column_config.NumberColumn(p_col, format="%.1f"),
+                    h_col: st.column_config.NumberColumn(h_col, format="%.1f"),
                 },
             )
-        st.caption(
-            "Summary of monthly values over the selected period; weather records are not multiplied by commodity rows."
-        )
+        st.caption(t("Summary of monthly climate metrics over the selected period.", "ملخص المؤشرات المناخية الشهرية خلال الفترة المختارة."))
 
 with mid_r:
     with card("wi_time"):
         wt_l, wt_r = st.columns([2.6, 1.8], vertical_alignment="center")
         with wt_l:
             card_header(
-                "Weather over time",
-                f"{selected_region_label} · Temperature & precipitation",
+                t("Weather over time", "تطور الطقس عبر الزمن"),
+                t(f"{selected_region_label} · Temperature & precipitation", f"{selected_region_label} · الحرارة والأمطار"),
             )
         with wt_r:
             st.segmented_control(
-                "Time window",
+                t("Time window", "النطاق الزمني"),
                 options=["1 year", "5 years", "All"],
+                format_func=lambda opt: horizon_labels.get(opt, opt),
                 selection_mode="single",
                 key="wi_horizon",
                 on_change=_apply_horizon,
                 label_visibility="collapsed",
                 width="stretch",
             )
+        st.plotly_chart(render_weather_time_chart(reg_weather), width="stretch", config={"displayModeBar": False})
+        st.caption(t("Regional source: Open-Meteo historical & daily climate records. Temperature and precipitation use separate axes.", "المصدر الإقليمي: سجلات Open-Meteo المناخية. الحرارة والأمطار على محورين منفصلين."))
 
-        st.plotly_chart(
-            render_weather_time_chart(reg_weather),
-            width="stretch",
-            config={"displayModeBar": False},
-        )
-        st.caption(
-            "Regional source: Open-Meteo historical & daily climate records. "
-            "Temperature and precipitation use separate axes."
-        )
-
-# 6. Bottom Row: Weather & food price relationship + Weather-related observations
 bot_l, bot_r = st.columns([1.3, 1.0], gap="medium")
 
 with bot_l:
     with card("wi_scatter"):
         card_header(
-            "Weather & food price relationship",
-            f"{selected_region_label} weather · {selected_commodity} master prices",
-            badge="SCATTER VIEW",
+            t("Weather & food price relationship", "العلاقة بين الطقس وسعر الغذاء"),
+            t(f"{selected_region_label} weather · {selected_comm_disp}", f"طقس {selected_region_label} · {selected_comm_disp}"),
+            badge=t("SCATTER VIEW", "مخطط الانتشار"),
             badge_variant="neutral",
         )
-
         sc1, sc2 = st.columns(2)
         with sc1:
             scatter_weather = st.selectbox(
-                "Weather variable",
+                t("Weather variable", "متغير الطقس"),
                 options=list(WEATHER_VARS.keys()),
+                format_func=lambda k: WEATHER_VARS[k][2] if ar else k,
                 key="wi_scatter_weather",
             )
         with sc2:
             scatter_price = st.selectbox(
-                "Food price measure",
+                t("Food price measure", "مقياس السعر"),
                 options=list(PRICE_MEASURES.keys()),
+                format_func=lambda k: PRICE_MEASURES[k][2] if ar else k,
                 key="wi_scatter_price",
             )
 
-        sc_fig, sc_r, sc_n = render_weather_scatter(
-            merged_df=merged_df,
-            weather_label=scatter_weather,
-            price_label=scatter_price,
-        )
-        r_note = f"Pearson r = {sc_r:+.2f}" if sc_r is not None else "Pearson r = N/A"
-        st.caption(f"{sc_n} monthly pairs · {r_note} · No causal trend line implied")
+        sc_fig, sc_r, sc_n = render_weather_scatter(merged_df, scatter_weather, scatter_price)
+        r_note = f"r = {sc_r:+.2f}" if sc_r is not None else "r = N/A"
+        st.caption(t(f"{sc_n} monthly pairs · {r_note} · Exploratory only", f"{sc_n} شهر متطابق · {r_note} · للعرض الاستكشافي فقط"))
 
         if sc_n == 0:
-            st.info("No matched monthly pairs available for the selected filters.")
+            st.info(t("No matched monthly pairs available for the selected filters.", "لا توجد أزواج شهرية متطابقة للفلاتر المحددة."))
         else:
             st.plotly_chart(sc_fig, width="stretch", config={"displayModeBar": False})
-
-        st.caption(
-            "Each point is one matched (year, month) pair. Co-occurrence is not causation; "
-            "the price is a national CAPMAS series, not a regional retail quote."
-        )
+        st.caption(t("Co-occurrence is not causation; the price is a national CAPMAS series.", "التزامن لا يعني السببية؛ السعر يعبر عن المتوسط القومي على مستوى الجمهورية."))
 
 with bot_r:
     with card("wi_obs"):
         card_header(
-            "Weather-related observations",
-            "Descriptive insights computed from selected data",
-            badge="DATA SUMMARY",
+            t("Weather-related observations", "ملاحظات مناخية مستخلصة"),
+            t("Descriptive insights computed from selected data", "ملخص وصفي محسوب من الفترة المختارة"),
+            badge=t("DATA SUMMARY", "ملخص البيانات"),
             badge_variant="lime",
         )
 
-        hottest = comp_table.sort_values("Mean Temp (°C)", ascending=False).iloc[0]
-        coolest = comp_table.sort_values("Mean Temp (°C)", ascending=True).iloc[0]
-        wettest = comp_table.sort_values("Total Precip (mm)", ascending=False).iloc[0]
-        driest = comp_table.sort_values("Total Precip (mm)", ascending=True).iloc[0]
+        reg_col_tbl = t("Region", "المنطقة")
+        t_col_tbl = t("Mean Temp (°C)", "متوسط الحرارة (°C)")
+        p_col_tbl = t("Total Precip (mm)", "إجمالي الأمطار (مم)")
+        hottest = comp_table.sort_values(t_col_tbl, ascending=False).iloc[0]
+        coolest = comp_table.sort_values(t_col_tbl, ascending=True).iloc[0]
+        wettest = comp_table.sort_values(p_col_tbl, ascending=False).iloc[0]
+        driest = comp_table.sort_values(p_col_tbl, ascending=True).iloc[0]
 
         insight_card(
-            meta="01 · Temperature gradient",
-            title="Regional temperature differences",
-            body=(
-                f"In this period, {hottest['Region']} has the highest mean temperature at "
-                f"{hottest['Mean Temp (°C)']:.1f} °C, compared with {coolest['Region']} at "
-                f"{coolest['Mean Temp (°C)']:.1f} °C."
+            meta=t("01 · Temperature gradient", "01 · التدرج الحراري"),
+            title=t("Regional temperature differences", "الفروق الحرارية بين المناطق"),
+            body=t(
+                f"In this period, {hottest[reg_col_tbl]} has the highest mean temperature at {hottest[t_col_tbl]:.1f} °C, compared with {coolest[reg_col_tbl]} at {coolest[t_col_tbl]:.1f} °C.",
+                f"خلال هذه الفترة سجلت {hottest[reg_col_tbl]} أعلى متوسط حرارة ({hottest[t_col_tbl]:.1f} °C) مقابل {coolest[reg_col_tbl]} ({coolest[t_col_tbl]:.1f} °C).",
             ),
             accent=ORANGE,
         )
 
         insight_card(
-            meta="02 · Precipitation spread",
-            title="Rainfall varies across regions",
-            body=(
-                f"Cumulative precipitation ranges from {driest['Total Precip (mm)']:.1f} mm "
-                f"({driest['Region']}) to {wettest['Total Precip (mm)']:.1f} mm ({wettest['Region']}). "
-                "Rainfall differences alone do not establish a food price effect."
+            meta=t("02 · Precipitation spread", "02 · توزيع الأمطار"),
+            title=t("Rainfall varies across regions", "تفاوت هطول الأمطار إقليمياً"),
+            body=t(
+                f"Cumulative precipitation ranges from {driest[p_col_tbl]:.1f} mm ({driest[reg_col_tbl]}) to {wettest[p_col_tbl]:.1f} mm ({wettest[reg_col_tbl]}). Rainfall differences alone do not establish a price effect.",
+                f"تراوح إجمالي الأمطار بين {driest[p_col_tbl]:.1f} مم في {driest[reg_col_tbl]} و{wettest[p_col_tbl]:.1f} مم في {wettest[reg_col_tbl]}.",
             ),
             accent=INK,
         )
 
-        r_phrase = f"r = {sc_r:+.2f}" if sc_r is not None else "insufficient valid pairs"
+        r_phrase = f"r = {sc_r:+.2f}" if sc_r is not None else t("insufficient valid pairs", "بيانات غير كافية")
+        w_disp_obs = WEATHER_VARS[scatter_weather][2] if ar else scatter_weather.lower()
+        p_disp_obs = PRICE_MEASURES[scatter_price][2] if ar else scatter_price.lower()
         insight_card(
-            meta="03 · Analytical context",
-            title="Keep the wider context in view",
-            body=(
-                f"Across {sc_n} matched months, {selected_commodity} ({scatter_price.lower()}) shows "
-                f"{r_phrase} with {selected_region_label} {scatter_weather.lower()}. "
-                "Weather co-occurs with seasonality, exchange rates, and supply cycles; no direct weather effect is estimated."
+            meta=t("03 · Analytical context", "03 · السياق التحليلي"),
+            title=t("Keep the wider context in view", "قراءة التأثير ضمن الصورة الكاملة"),
+            body=t(
+                f"Across {sc_n} matched months, {selected_comm_disp} ({p_disp_obs}) shows {r_phrase} with {selected_region_label} {w_disp_obs}. Weather co-occurs with seasonality and exchange-rate cycles.",
+                f"عبر {sc_n} شهراً، بلغ ارتباط {selected_comm_disp} ({p_disp_obs}) مع {w_disp_obs} في {selected_region_label}: {r_phrase}. يتزامن الطقس مع دورات المواسم وسعر الصرف.",
             ),
             accent=LIME_DARK,
         )
+        st.caption(t(f"{len(merged_df)} monthly matches for the selected region and commodity.", f"{len(merged_df)} شهر متطابق للمنطقة والسلعة المختارة."))
 
-        st.caption(f"{len(merged_df)} monthly matches for the selected region and commodity.")
-
-# 7. Matched Data & Calculation Notes Expanders
-with st.expander("View matched regional weather & master price data"):
+with st.expander(t("View matched regional weather & master price data", "عرض جدول بيانات الطقس والأسعار المتطابقة")):
     disp = merged_df[
-        [
-            "year",
-            "month",
-            "region_label",
-            "temp_mean",
-            "temp_max",
-            "temp_min",
-            "precip_sum",
-            "humidity_mean",
-            "heatwave_days",
-            "cold_days",
-            "filter_en",
-            "price",
-            "price_mom_pct",
-        ]
+        ["year", "month", "region", "temp_mean", "temp_max", "temp_min", "precip_sum", "humidity_mean", "heatwave_days", "cold_days", "filter_en", "price", "price_mom_pct"]
     ].copy()
+    disp["region"] = disp["region"].map(reg_disp)
+    if ar:
+        disp["filter_en"] = disp["filter_en"].map(lambda x: item_label(x, item_ar_map))
     disp = disp.rename(
         columns={
-            "year": "Year",
-            "month": "Month",
-            "region_label": "Region",
-            "temp_mean": "Mean Temp (°C)",
-            "temp_max": "Max Temp (°C)",
-            "temp_min": "Min Temp (°C)",
-            "precip_sum": "Precip (mm)",
-            "humidity_mean": "Humidity (%)",
-            "heatwave_days": "Heatwave Days",
-            "cold_days": "Cold Days",
-            "filter_en": "Commodity",
-            "price": "Price (EGP)",
-            "price_mom_pct": "MoM Change (%)",
+            "year": t("Year", "السنة"),
+            "month": t("Month", "الشهر"),
+            "region": t("Region", "المنطقة"),
+            "temp_mean": t("Mean Temp (°C)", "متوسط الحرارة (°C)"),
+            "temp_max": t("Max Temp (°C)", "العظمى (°C)"),
+            "temp_min": t("Min Temp (°C)", "الصغرى (°C)"),
+            "precip_sum": t("Precip (mm)", "الأمطار (مم)"),
+            "humidity_mean": t("Humidity (%)", "الرطوبة (%)"),
+            "heatwave_days": t("Heatwave Days", "أيام حارة"),
+            "cold_days": t("Cold Days", "أيام باردة"),
+            "filter_en": t("Commodity", "السلعة"),
+            "price": t("Price (EGP)", "السعر (جنيه)"),
+            "price_mom_pct": t("MoM Change (%)", "التغير (%)"),
         }
     )
     st.dataframe(disp, hide_index=True, width="stretch")
 
-with st.expander("Methodology & Regional Data Notes"):
-    st.markdown(
-        f"""
-        - **Regional Climate Coverage:** Monthly Open-Meteo climate aggregates (mean, maximum, and minimum temperature, total precipitation, mean relative humidity, heatwave days ≥ 35°C, and cold days ≤ 7°C) across 4 strategic Egyptian regions — **Greater Cairo**, **West Delta (Beheira)**, **East Delta (Sharqia)**, and **Upper Egypt (Minya)** (**{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}**).
-        - **Price Alignment:** Monthly regional climate indicators are aligned chronologically by calendar month with national CAPMAS retail commodity prices.
-        - **Limitations:** CAPMAS commodity prices represent national monthly averages across Egypt rather than governorate-level retail quotes; therefore changing the selected region updates regional climate charts while the commodity price series remains national. Scatter correlations are exploratory and do not isolate weather effects from seasonality or macroeconomic shocks.
-        """
-    )
+with st.expander(t("Methodology & Regional Data Notes", "منهجية البيانات الإقليمية والقيود")):
+    if ar:
+        st.markdown(
+            f"""
+            - **التغطية المناخية الإقليمية:** مؤشرات مناخية شهرية (متوسط وأقصى وأدنى حرارة، إجمالي الأمطار، متوسط الرطوبة، أيام الموجات الحارة ≥ 35°C، وأيام البرودة ≤ 7°C) لأربع مناطق استراتيجية — **القاهرة الكبرى**، **غرب الدلتا (البحيرة)**، **شرق الدلتا (الشرقية)**، و**صعيد مصر (المنيا)** (**{fmt_month(earliest_date)} – {fmt_month(latest_date)}**).
+            - **ربط الأسعار:** تُربط المؤشرات المناخية لكل منطقة بالشهر نفسه مع أسعار السلع القومية من CAPMAS.
+            - **القيود:** أسعار CAPMAS تمثل متوسطات على مستوى الجمهورية وليست أسعاراً خاصة بكل محافظة، لذا فإن تغيير المنطقة يحدّث بيانات ورسوم الطقس الإقليمي فقط، والارتباطات استكشافية لا تعزل تأثير الطقس عن المواسم أو الصدمات الاقتصادية.
+            """
+        )
+    else:
+        st.markdown(
+            f"""
+            - **Regional Climate Coverage:** Monthly Open-Meteo climate aggregates (mean, maximum, and minimum temperature, total precipitation, mean relative humidity, heatwave days ≥ 35°C, and cold days ≤ 7°C) across 4 strategic Egyptian regions — **Greater Cairo**, **West Delta (Beheira)**, **East Delta (Sharqia)**, and **Upper Egypt (Minya)** (**{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}**).
+            - **Price Alignment:** Monthly regional climate indicators are aligned chronologically by calendar month with national CAPMAS retail commodity prices.
+            - **Limitations:** CAPMAS commodity prices represent national monthly averages across Egypt rather than governorate-level retail quotes; therefore changing the selected region updates regional climate charts while the commodity price series remains national. Scatter correlations are exploratory and do not isolate weather effects from seasonality or macroeconomic shocks.
+            """
+        )
 
-footer()
+footer(t("FoodWise Egypt • Food Price Intelligence Platform", "FoodWise مصر • منصة ذكاء أسعار الغذاء"))

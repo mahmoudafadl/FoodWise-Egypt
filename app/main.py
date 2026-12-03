@@ -1,5 +1,6 @@
 import streamlit as st
 
+from i18n import fmt_month, is_ar, t
 from sidebar import render_sidebar
 from theme import (
     INK,
@@ -23,7 +24,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ---------- Unique Module Grid Card CSS (Home Dashboard Only) ----------
 CARD_CSS = """
 <style>
 .m-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2.2rem; }
@@ -48,7 +48,6 @@ CARD_CSS = """
 }
 [class*="st-key-card_"] > * { position: relative; z-index: 1; }
 
-/* Normal state */
 [class*="st-key-card_"] .m-badge { background: #E9F7A5; transition: background .25s ease; }
 [class*="st-key-card_"] .m-title { color: #141414 !important; transition: color .25s ease; }
 [class*="st-key-card_"] .m-desc  { color: #141414 !important; opacity: .62; transition: color .25s ease; }
@@ -65,7 +64,6 @@ CARD_CSS = """
     content: "→"; color: #D4F25E; font-weight: 800; font-size: 1.1rem;
 }
 
-/* Hover state */
 [class*="st-key-card_"]:hover {
     transform: translateY(-6px);
     background: #141414; border-color: #141414;
@@ -77,55 +75,108 @@ CARD_CSS = """
 [class*="st-key-card_"]:hover a[data-testid="stPageLink-NavLink"] { background: #D4F25E; }
 [class*="st-key-card_"]:hover a[data-testid="stPageLink-NavLink"] * { color: #141414 !important; }
 [class*="st-key-card_"]:hover a[data-testid="stPageLink-NavLink"]::after { color: #141414; }
+
+.st-key-fw_card_ai_cta {
+    background: linear-gradient(120deg, #141414 0%, #232818 60%, #2D1B14 100%) !important;
+    border: 1.5px solid #D4F25E !important;
+}
+.st-key-fw_card_ai_cta .m-title { color: #FFFFFF !important; }
+.st-key-fw_card_ai_cta .m-desc { color: rgba(255,255,255,0.78) !important; opacity: 1 !important; }
+.st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"] {
+    background: #D4F25E !important; border-radius: 999px !important; padding: .65rem 1.1rem !important;
+}
+.st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"] * { color: #141414 !important; font-weight: 800 !important; }
+.st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"]:hover { background: #FF5A1F !important; }
+.st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"]:hover * { color: #FFFFFF !important; }
 </style>
 """
 
-apply_theme(extra_css=CARD_CSS)
 render_sidebar()
+apply_theme(extra_css=CARD_CSS)
+ar = is_ar()
 
-# ---------- Modules ----------
 modules = [
-    dict(icon="📊", title="Market Overview",
-         desc="Get a comprehensive overview of food market performance.",
-         page="pages/1_Market_Overview.py", label="Explore Market Overview",
-         bg=INK, fg=WHITE, btn_bg=LIME, btn_fg=INK, badge="rgba(255,255,255,.12)"),
-    dict(icon="📈", title="Price Explorer",
-         desc="Analyze historical prices and compare commodities.",
-         page="pages/2_Price_Explorer.py", label="Explore Price Trends",
-         bg=LIME, fg=INK, btn_bg=INK, btn_fg=LIME, badge="rgba(20,20,20,.10)"),
-    dict(icon="🔮", title="Price Forecasting",
-         desc="Explore predicted food prices and future trends.",
-         page="pages/3_Price_Forecast.py", label="View Forecasts",
-         bg=ORANGE, fg=WHITE, btn_bg=INK, btn_fg=WHITE, badge="rgba(255,255,255,.20)"),
-    dict(icon="💹", title="Economic Impact",
-         desc="Understand how economic indicators influence food prices.",
-         page="pages/4_Economic_Impact.py", label="Explore Economic Drivers",
-         bg=LIME_SOFT, fg=INK, btn_bg=INK, btn_fg=WHITE, badge="rgba(20,20,20,.08)"),
-    dict(icon="🌦️", title="Weather Impact",
-         desc="Explore the relationship between climate conditions and food prices.",
-         page="pages/5_Weather_Impact.py", label="Explore Weather Impact",
-         bg=ORANGE_SOFT, fg=INK, btn_bg=ORANGE, btn_fg=WHITE, badge="rgba(20,20,20,.08)"),
-    dict(icon="⚠️", title="Alerts & Risk",
-         desc="Identify unusual price movements and potential market risks.",
-         page="pages/6_Alerts_and_Risk.py", label="View Risk Alerts",
-         bg=INK_2, fg=WHITE, btn_bg=ORANGE, btn_fg=WHITE, badge="rgba(255,255,255,.12)"),
+    dict(
+        icon="📊",
+        title=t("Market Overview", "نظرة عامة على السوق"),
+        desc=t(
+            "Get a comprehensive overview of food market performance.",
+            "احصل على صورة شاملة لأداء سوق الغذاء وحركة الأسعار والمخاطر.",
+        ),
+        page="pages/1_Market_Overview.py",
+        label=t("Explore Market Overview", "استكشف نظرة السوق"),
+    ),
+    dict(
+        icon="📈",
+        title=t("Price Explorer", "مستكشف الأسعار"),
+        desc=t(
+            "Analyze historical prices and compare commodities.",
+            "حلّل الأسعار التاريخية وقارن بين السلع الغذائية عبر الزمن.",
+        ),
+        page="pages/2_Price_Explorer.py",
+        label=t("Explore Price Trends", "استكشف اتجاهات الأسعار"),
+    ),
+    dict(
+        icon="🔮",
+        title=t("Price Forecasting", "توقعات الأسعار"),
+        desc=t(
+            "Explore predicted food prices and future trends.",
+            "اطّلع على أسعار الشهر القادم المتوقعة وأهم العوامل المؤثرة.",
+        ),
+        page="pages/3_Price_Forecast.py",
+        label=t("View Forecasts", "عرض التوقعات"),
+    ),
+    dict(
+        icon="💹",
+        title=t("Economic Impact", "التأثير الاقتصادي"),
+        desc=t(
+            "Understand how economic indicators influence food prices.",
+            "افهم علاقة أسعار الغذاء بسعر الصرف والتضخم وأسعار الفائدة.",
+        ),
+        page="pages/4_Economic_Impact.py",
+        label=t("Explore Economic Drivers", "استكشف المؤشرات الاقتصادية"),
+    ),
+    dict(
+        icon="🌦️",
+        title=t("Weather Impact", "تأثير الطقس"),
+        desc=t(
+            "Explore the relationship between climate conditions and food prices.",
+            "تابع الظروف المناخية في 4 مناطق مصرية وعلاقتها بالأسعار.",
+        ),
+        page="pages/5_Weather_Impact.py",
+        label=t("Explore Weather Impact", "استكشف تأثير الطقس"),
+    ),
+    dict(
+        icon="⚠️",
+        title=t("Alerts & Risk", "التنبيهات والمخاطر"),
+        desc=t(
+            "Identify unusual price movements and potential market risks.",
+            "راقب التحركات غير المعتادة ومخاطر القفزات السعرية مبكراً.",
+        ),
+        page="pages/6_Alerts_and_Risk.py",
+        label=t("View Risk Alerts", "عرض تنبيهات المخاطر"),
+    ),
 ]
 
-# ---------- Hero ----------
 hero(
-    "🇪🇬 Egypt Food Market Intelligence",
-    "🌾 FoodWise <span>Egypt</span>",
-    "An integrated food price intelligence platform providing insights into "
-    "market trends, price forecasts, economic drivers, and potential risks across Egypt.",
+    t("🇪🇬 Egypt Food Market Intelligence", "🇪🇬 ذكاء سوق الغذاء المصري"),
+    t("🌾 FoodWise <span>Egypt</span>", "🌾 منصة <span>FoodWise</span> مصر"),
+    t(
+        "An integrated food price intelligence platform providing insights into "
+        "market trends, price forecasts, economic drivers, and potential risks across Egypt.",
+        "منصة متكاملة لمتابعة وتحليل وتوقع أسعار السلع الغذائية في مصر، وربطها بالمؤشرات الاقتصادية والطقس لاكتشاف المخاطر مبكراً.",
+    ),
     large=True,
 )
 
-# ---------- Data & KPIs ----------
 df = load_master_data()
 
 if df.empty:
     st.warning(
-        "Market dataset is not available yet. Please run the data preparation pipeline first."
+        t(
+            "Market dataset is not available yet. Please run the data preparation pipeline first.",
+            "بيانات السوق غير متوفرة حالياً. يرجى التأكد من تشغيل منظومة تجهيز البيانات.",
+        )
     )
 else:
     df = df.sort_values("date")
@@ -133,19 +184,43 @@ else:
     months = df["date"].dt.to_period("M").nunique()
 
     c1, c2, c3, c4 = st.columns(4, gap="medium")
-    kpi(c1, "Tracked Commodities", df["filter_id"].nunique(), "Across all categories", INK)
-    kpi(c2, "Timeline Coverage", f"{months} Months",
-        f"{df['date'].min().year} – {df['date'].max().year}", LIME)
-    kpi(c3, "Latest Data Point", df["date"].max().strftime("%B %Y"), "Most recent record", INK_2)
-    kpi(c4, "Latest USD/EGP (CBE)", f"{latest_row['usd_sell_end']:.2f} EGP", "Central Bank of Egypt", ORANGE)
+    kpi(
+        c1,
+        t("Tracked Commodities", "السلع المتابعة"),
+        df["filter_id"].nunique(),
+        t("Across all categories", "عبر جميع الفئات الغذائية"),
+        INK,
+    )
+    kpi(
+        c2,
+        t("Timeline Coverage", "التغطية الزمنية"),
+        t(f"{months} Months", f"{months} شهراً"),
+        f"{df['date'].min().year} – {df['date'].max().year}",
+        LIME,
+    )
+    kpi(
+        c3,
+        t("Latest Data Point", "أحدث شهر بالبيانات"),
+        fmt_month(df["date"].max()),
+        t("Most recent record", "أحدث سجل متاح"),
+        INK_2,
+    )
+    kpi(
+        c4,
+        t("Latest USD/EGP (CBE)", "أحدث سعر للدولار (المركزي)"),
+        t(f"{latest_row['usd_sell_end']:.2f} EGP", f"{latest_row['usd_sell_end']:.2f} جنيه"),
+        t("Central Bank of Egypt", "البنك المركزي المصري"),
+        ORANGE,
+    )
 
 st.write("")
 
-# ---------- Modules ----------
-st.markdown('<div class="section-title section-title-lg">Explore Food Intelligence</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="section-sub">Select an analytical module to explore food prices and '
-    "understand the factors influencing the Egyptian food market.</div>",
+    f'<div class="section-title section-title-lg">{t("Explore Food Intelligence", "استكشف وحدات المنصة")}</div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    f'<div class="section-sub">{t("Select an analytical module to explore food prices and understand the factors influencing the Egyptian food market.", "اختر وحدة تحليلية لمتابعة أسعار الغذاء وفهم العوامل المؤثرة في السوق المصري.")}</div>',
     unsafe_allow_html=True,
 )
 
@@ -167,24 +242,29 @@ for row_start in range(0, len(modules), 3):
                     """,
                     unsafe_allow_html=True,
                 )
-                st.page_link(m["page"], label=f"{m['label']} →", use_container_width=True)
+                st.page_link(m["page"], label=m["label"], use_container_width=True)
     st.write("")
 
-# ---------- AI Assistant Banner ----------
 with st.container(key="fw_card_ai_cta"):
     ai_l, ai_r = st.columns([3.4, 1.3], vertical_alignment="center")
     with ai_l:
         st.markdown(
-            """
-            <div class="m-title" style="margin-bottom:.25rem;">🤖 FoodWise AI Assistant (عربي / English)</div>
+            f"""
+            <div class="m-title" style="margin-bottom:.25rem;">{t("🤖 FoodWise AI Assistant (عربي / English)", "🤖 مساعد FoodWise الذكي (عربي / English)")}</div>
             <div class="m-desc" style="min-height:0;margin-bottom:0;">
-                New to FoodWise Egypt? Ask our smart assistant in simple Arabic or English how the platform works,
-                what each module shows, or check live price forecasts and risk alerts for any of the 57 commodities.
+                {t(
+                    "New to FoodWise Egypt? Ask our smart assistant in simple Arabic or English how the platform works, what each module shows, or check live price forecasts and risk alerts for any of the 57 commodities.",
+                    "جديد على المنصة؟ اسأل المساعد الذكي بالعربي أو الإنجليزي عن فكرة المشروع، أو تفاصيل كل صفحة، أو أسعار وتوقعات ومخاطر أي سلعة من الـ 57 سلعة.",
+                )}
             </div>
             """,
             unsafe_allow_html=True,
         )
     with ai_r:
-        st.page_link("pages/7_AI_Assistant.py", label="Ask AI Assistant →", width="stretch")
+        st.page_link(
+            "pages/7_AI_Assistant.py",
+            label=t("Ask AI Assistant →", "اسأل المساعد الذكي ←"),
+            width="stretch",
+        )
 
-footer()
+footer(t("FoodWise Egypt • Food Price Intelligence Platform", "FoodWise مصر • منصة ذكاء أسعار الغذاء"))

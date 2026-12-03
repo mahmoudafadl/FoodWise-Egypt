@@ -426,6 +426,57 @@ div[data-testid="stDataFrame"] {
     border: 1px solid #EAEAEA;
 }
 
+/* ---------- Chat Messages & Input (Explicit Light Contrast) ---------- */
+div[data-testid="stChatMessage"] {
+    background: #FFFFFF !important;
+    border: 1px solid #DCDCDC !important;
+    border-radius: 20px !important;
+    padding: 0.9rem 1.15rem !important;
+    margin-bottom: 0.65rem !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+}
+div[data-testid="stChatMessage"] *,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] li,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] h1,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] h2,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] h3,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] strong {
+    color: #141414 !important;
+}
+div[data-testid="stChatMessage"] [data-testid="stCaptionContainer"],
+div[data-testid="stChatMessage"] [data-testid="stCaptionContainer"] * {
+    color: #6B6B6B !important;
+    font-size: 0.78rem !important;
+}
+div[data-testid="stBottom"],
+div[data-testid="stBottom"] > div {
+    background: #F4F4F4 !important;
+}
+div[data-testid="stChatInput"] {
+    background: #FFFFFF !important;
+    border: 1.5px solid #141414 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 16px rgba(20, 20, 20, 0.06) !important;
+}
+div[data-testid="stChatInput"] textarea {
+    color: #141414 !important;
+    caret-color: #141414 !important;
+}
+div[data-testid="stChatInput"] textarea::placeholder {
+    color: #8A8A8E !important;
+    opacity: 1 !important;
+}
+div[data-testid="stChatInput"] button {
+    background: #141414 !important;
+    color: #D4F25E !important;
+    border-radius: 12px !important;
+}
+div[data-testid="stChatInput"] button:hover {
+    background: #FF5A1F !important;
+    color: #FFFFFF !important;
+}
+
 /* ---------- Footer ---------- */
 .footer-note {
     text-align: center;
@@ -436,10 +487,44 @@ div[data-testid="stDataFrame"] {
 </style>
 """
 
+RTL_CSS = """
+<style>
+[data-testid="stMainBlockContainer"],
+div.block-container,
+.hero,
+.kpi,
+.fw-section-head,
+.fw-card-head,
+.fw-subcard,
+div[data-testid="stAlert"],
+div[data-testid="stExpander"],
+div[data-testid="stChatMessage"],
+div[data-testid="stChatInput"] {
+    direction: rtl;
+    text-align: right;
+}
+.hero p { margin-left: auto; margin-right: 0; }
+.fw-subcard {
+    border-left: 1px solid #E6E6E6 !important;
+    border-right: 4px solid var(--accent, #141414) !important;
+}
+[class*="st-key-card_"] a[data-testid="stPageLink-NavLink"]::after {
+    content: "←" !important;
+}
+.js-plotly-plot, .plotly {
+    direction: ltr !important;
+}
+</style>
+"""
 
-def apply_theme(extra_css: str = "") -> None:
-    """Inject the shared FoodWise CSS. Call right after st.set_page_config()."""
+
+def apply_theme(extra_css: str = "", rtl: bool | None = None) -> None:
+    """Inject the shared FoodWise CSS (and automatic RTL styling when AR is active)."""
     st.markdown(THEME_CSS, unsafe_allow_html=True)
+    if rtl is None:
+        rtl = st.session_state.get("fw_lang") == "AR"
+    if rtl:
+        st.markdown(RTL_CSS, unsafe_allow_html=True)
     if extra_css:
         st.markdown(extra_css, unsafe_allow_html=True)
 

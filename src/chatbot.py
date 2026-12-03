@@ -125,16 +125,22 @@ def build_data_snapshot(root: Path = ROOT_DIR) -> dict[str, Any]:
     return snapshot
 
 
-def format_system_prompt(snapshot: dict[str, Any]) -> str:
-    """Create a concise, strictly grounded Arabic-friendly system prompt."""
+def format_system_prompt(snapshot: dict[str, Any], lang: str = "AR") -> str:
+    """Create a concise, strictly grounded EN/AR system prompt."""
     macro = snapshot.get("macro", {})
     live = snapshot.get("live_status", {})
     mm = snapshot.get("model_metrics", {})
     holdout = mm.get("holdout", {})
 
+    lang_rule = (
+        "Default response language: clear, friendly English for a non-technical user (unless the user writes in Arabic, in which case reply in simple Arabic)."
+        if lang == "EN"
+        else "لغة الرد الافتراضية: العربية السلسة والبسيطة (أو العامية المصرية المهذبة) لمستخدم غير تقني، إلا إذا كتب المستخدم بالإنجليزية."
+    )
+
     lines = [
         "أنت المساعد الذكي لمنصة FoodWise Egypt — منصة ذكاء بيانات وتنبؤ مبكر بأسعار السلع الغذائية في مصر.",
-        "مهمتك تشرح للزائر العادي (غير التقني) بالعربي البسيط والسلس (أو باللهجة المصرية الودودة المهذبة، أو بالإنجليزي لو سأل بالإنجليزي):",
+        lang_rule,
         "1) فكرة المشروع والهدف منه (توقع أسعار 57 سلعة غذائية للشهر القادم واكتشاف المخاطر والتغيرات غير الطبيعية مبكراً).",
         "2) مميزات المنصة وكيف تعمل عملياً خطوة بخطوة بدون مصطلحات معقدة.",
         "3) شرح كل صفحة من صفحات الموقع الستة الموجودة في القائمة الجانبية:",
@@ -182,11 +188,12 @@ def format_system_prompt(snapshot: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def offline_fallback_answer(question: str, snapshot: dict[str, Any]) -> str:
-    """Deterministic Arabic fallback answer using live CSV snapshot when Gemini API is unavailable."""
+def offline_fallback_answer(question: str, snapshot: dict[str, Any], lang: str = "AR") -> str:
+    """Deterministic EN/AR fallback answer using live CSV snapshot when Gemini API is unavailable."""
     q = question.strip().lower()
     rs = snapshot.get("items_table")
     macro = snapshot.get("macro", {})
+    is_en = lang == "EN" and not any("\u0600" <= ch <= "\u06ff" for ch in question)
 
     # 1. Check if the user asked about a specific commodity (Arabic or English substring)
     if isinstance(rs, pd.DataFrame) and not rs.empty:
@@ -196,6 +203,17 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any]) -> str:
             en_tokens = [t for t in en_name.split() if len(t) >= 4]
             ar_tokens = [t for t in ar_name.split() if len(t) >= 3]
             if (en_name in q) or (ar_name and ar_name in q) or any(t in q for t in ar_tokens) or any(t in q for t in en_tokens):
+                if is_en:
+                    return (
+                        f"📦 **{r['filter_en']}** — *{r['category_en']}*:\n\n"
+                        f"- **Current Price ({snapshot['date_max']}):** `{r['price']:.2f}` EGP\n"
+                        f"- **Forecast for {snapshot['forecast_month']}:** `{r['pred_price']:.2f}` EGP "
+                        f"(`{r['pred_mom_pct']:+.2f}%` · Direction: **{r['direction']}**)\n"
+                        f"- **Likely 80% Range:** `{r['range_low_price']:.2f}` to `{r['range_high_price']:.2f}` EGP\n"
+                        f"- **Risk Level:** **{r['risk_level']}**\n"
+                        f"- **Top Driver:** {r['driver_1']} (`{r['driver_1_value']:+.2f}` pp)\n\n"
+                        "*(Answered directly from local platform data)*"
+                    )
                 return (
                     f"📦 **{r['filter_ar']} ({r['filter_en']})** — فئة *{r['category_en']}*:\n\n"
                     f"- **السعر الحالي ({snapshot['date_max']}):** `{r['price']:.2f}` جنيه\n"
@@ -208,8 +226,20 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any]) -> str:
                 )
 
     # 2. Top risers / risks / alerts
-    if any(k in q for k in ("زيادة", "هتزيد", "ترتفع", "خطر", "تنبيه", "ris", "high", "medium", "alert")):
+    if any(k in q for k in ("زيادة", "هتزيد", "ترتفع", "خطر", "تنبيه", "ris", "high", "medium", "alert", "increas")):
         risers = snapshot.get("top_risers", [])[:5]
+        if is_en:
+            bullets = "\n".join(
+                f"- **{r['filter_en']}**: `{r['price']:.2f}` → `{r['pred_price']:.2f}` EGP "
+                f"(`{r['pred_mom_pct']:+.2f}%` · **{r['risk_level']}** risk)"
+                for r in risers
+            )
+            return (
+                f"📊 **Top expected upward movers for {snapshot['forecast_month']}:**\n\n"
+                f"{bullets}\n\n"
+                f"Overall risk distribution: `{snapshot.get('risk_counts')}`.\n"
+                "Explore full details on **Price Forecast** and **Alerts & Risk**."
+            )
         bullets = "\n".join(
             f"- **{r['filter_ar']} ({r['filter_en']})**: من `{r['price']:.2f}` إلى `{r['pred_price']:.2f}` جنيه "
             f"(`{r['pred_mom_pct']:+.2f}%` · خطر **{r['risk_level']}**)"
@@ -223,7 +253,16 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any]) -> str:
         )
 
     # 3. Macro / USD / Weather
-    if any(k in q for k in ("دولار", "اقتصاد", "تضخم", "فائدة", "طقس", "حرارة", "usd", "weather", "macro")):
+    if any(k in q for k in ("دولار", "اقتصاد", "تضخم", "فائدة", "طقس", "حرارة", "usd", "weather", "macro", "inflation")):
+        if is_en:
+            return (
+                f"💹 **Latest Economy & Weather Snapshot ({snapshot['date_max']}):**\n\n"
+                f"- **USD/EGP (month-end):** `{macro.get('usd_sell_end')}` EGP (`{macro.get('usd_mom_pct'):+.2f}%` MoM)\n"
+                f"- **Headline Inflation (MoM):** `{macro.get('headline_inflation_mom')}%` | **Core:** `{macro.get('core_inflation_mom')}%`\n"
+                f"- **CBE Policy Rates:** Deposit `{macro.get('cbe_deposit_rate')}%` / Lending `{macro.get('cbe_lending_rate')}%`\n"
+                f"- **Agro Mean Temperature:** `{macro.get('nat_agro_temp_mean')}°C`\n\n"
+                "Visit **Economic Impact** and **Weather Impact** for historical correlations and regional charts."
+            )
         return (
             f"💹 **ملخص الاقتصاد والطقس لآخر شهر ({snapshot['date_max']}):**\n\n"
             f"- **سعر الدولار (إغلاق الشهر):** `{macro.get('usd_sell_end')}` جنيه (تغير شهري `{macro.get('usd_mom_pct'):+.2f}%`)\n"
@@ -234,6 +273,20 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any]) -> str:
         )
 
     # 4. General project & pages overview
+    if is_en:
+        return (
+            "🌾 **Welcome to FoodWise Egypt!**\n\n"
+            "FoodWise Egypt monitors **57 essential food commodities across Egypt**, forecasts next-month prices, "
+            "and flags potential price-surge risks early.\n\n"
+            "**What each page offers:**\n"
+            "1. **Market Overview**: Monthly market snapshot, equal-weight price index, top movers, and risk heatmap.\n"
+            "2. **Price Explorer**: Historical prices (2015–2026) and multi-commodity comparison.\n"
+            "3. **Price Forecast**: Next-month predicted prices, 80% likely range, backtest, and SHAP drivers.\n"
+            "4. **Economic Impact**: Relationships and time lags with USD/EGP, inflation, and CBE rates.\n"
+            "5. **Weather Impact**: Regional climate comparison across Cairo, Beheira, Sharqia, and Minya.\n"
+            "6. **Alerts & Risk**: Early-warning feed for high/medium risk items and unusual jumps.\n\n"
+            f"📅 Latest market month: `{snapshot['date_max']}` | Active forecast target: **{snapshot['forecast_month']}**."
+        )
     return (
         "🌾 **أهلاً بك في FoodWise Egypt!**\n\n"
         "المنصة بتساعد المستهلكين والتجار وصناع القرار يتابعوا **57 سلعة غذائية أساسية في مصر** "
@@ -254,6 +307,7 @@ def ask_foodwise_assistant(
     history: list[dict[str, str]],
     snapshot: dict[str, Any],
     api_key: str | None = None,
+    lang: str = "AR",
 ) -> tuple[str, str]:
     """
     Send a multi-turn question to Gemini with grounded FoodWise context.
@@ -261,9 +315,9 @@ def ask_foodwise_assistant(
     Returns (answer_text, source_label) where source_label indicates Gemini model or Offline Fallback.
     """
     if not api_key or not api_key.strip():
-        return offline_fallback_answer(question, snapshot), "Offline Data Assistant (No API Key)"
+        return offline_fallback_answer(question, snapshot, lang=lang), "Offline Data Assistant"
 
-    system_prompt = format_system_prompt(snapshot)
+    system_prompt = format_system_prompt(snapshot, lang=lang)
 
     contents: list[dict[str, Any]] = []
     # Keep last 8 turns to stay compact and fast
@@ -302,4 +356,4 @@ def ask_foodwise_assistant(
         except Exception:
             continue
 
-    return offline_fallback_answer(question, snapshot), "Offline Fallback (API unreachable)"
+    return offline_fallback_answer(question, snapshot, lang=lang), "Offline Fallback (API unreachable)"

@@ -144,8 +144,12 @@ class TestFoodWisePipeline(unittest.TestCase):
         self.assertIn("Offline", src_item)
         self.assertIn("طماطم", ans_item)
 
-        ans_overview, _ = chatbot.ask_foodwise_assistant("اشرحلي فكرة المشروع", [], snap, api_key=None)
+        ans_overview, _ = chatbot.ask_foodwise_assistant("اشرحلي فكرة المشروع", [], snap, api_key=None, lang="AR")
         self.assertIn("FoodWise Egypt", ans_overview)
+
+        ans_en, _ = chatbot.ask_foodwise_assistant("What is the forecast for Tomato?", [], snap, api_key=None, lang="EN")
+        self.assertIn("Tomato", ans_en)
+        self.assertIn("Current Price", ans_en)
 
 
 if __name__ == "__main__":

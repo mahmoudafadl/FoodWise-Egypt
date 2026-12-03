@@ -2,15 +2,17 @@ import inspect
 from pathlib import Path
 import streamlit as st
 
+from i18n import LANG_LABELS, LANG_OPTIONS, get_lang, is_ar
+
 NAV_ITEMS = [
-    ("main.py", "Dashboard", ":material/dashboard:"),
-    ("pages/1_Market_Overview.py", "Market Overview", ":material/monitoring:"),
-    ("pages/2_Price_Explorer.py", "Price Explorer", ":material/show_chart:"),
-    ("pages/3_Price_Forecast.py", "Price Forecast", ":material/auto_awesome:"),
-    ("pages/4_Economic_Impact.py", "Economic Impact", ":material/payments:"),
-    ("pages/5_Weather_Impact.py", "Weather Impact", ":material/partly_cloudy_day:"),
-    ("pages/6_Alerts_and_Risk.py", "Alerts & Risk", ":material/warning:"),
-    ("pages/7_AI_Assistant.py", "AI Assistant", ":material/smart_toy:"),
+    ("main.py", "Dashboard", "لوحة التحكم", ":material/dashboard:"),
+    ("pages/1_Market_Overview.py", "Market Overview", "نظرة عامة على السوق", ":material/monitoring:"),
+    ("pages/2_Price_Explorer.py", "Price Explorer", "مستكشف الأسعار", ":material/show_chart:"),
+    ("pages/3_Price_Forecast.py", "Price Forecast", "توقعات الأسعار", ":material/auto_awesome:"),
+    ("pages/4_Economic_Impact.py", "Economic Impact", "التأثير الاقتصادي", ":material/payments:"),
+    ("pages/5_Weather_Impact.py", "Weather Impact", "تأثير الطقس", ":material/partly_cloudy_day:"),
+    ("pages/6_Alerts_and_Risk.py", "Alerts & Risk", "التنبيهات والمخاطر", ":material/warning:"),
+    ("pages/7_AI_Assistant.py", "AI Assistant", "المساعد الذكي", ":material/smart_toy:"),
 ]
 
 SIDEBAR_CSS = """
@@ -28,9 +30,9 @@ section[data-testid="stSidebar"] {
 }
 
 section[data-testid="stSidebar"][aria-expanded="true"] {
-    width: 272px !important;
-    min-width: 260px !important;
-    max-width: 288px !important;
+    width: 276px !important;
+    min-width: 262px !important;
+    max-width: 292px !important;
     flex-shrink: 0 !important;
 }
 
@@ -84,8 +86,6 @@ section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg {
     color: inherit !important;
 }
 
-/* Content column fills the sidebar height so the bottom card can be pinned to the
-   bottom with margin-top:auto. If the screen is too short, content just scrolls. */
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
     padding: 0 !important;
     display: flex;
@@ -104,13 +104,12 @@ section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div > [d
     flex: 1 1 auto;
 }
 
-/* Pin the bottom card to the bottom of the sidebar */
 section[data-testid="stSidebar"] [data-testid="stLayoutWrapper"]:has(> .st-key-side_card),
 section[data-testid="stSidebar"] .st-key-side_card {
     margin-top: auto !important;
 }
 
-/* ---------- Sidebar Vertical Flow (Fix Streamlit negative stPageLink margins) ---------- */
+/* ---------- Sidebar Vertical Flow ---------- */
 section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
     gap: 0.42rem !important;
 }
@@ -121,11 +120,34 @@ section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(> .stPag
     margin-bottom: 0 !important;
 }
 
-/* Streamlit gives stMarkdownContainer margin-bottom:-1rem, which shrinks the logo
-   and card-text containers below their real height and makes the next element
-   overlap them. Reset it inside the sidebar only. */
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
     margin-bottom: 0 !important;
+}
+
+/* ---------- Language Switcher inside Dark Sidebar ---------- */
+section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] {
+    background: #222222 !important;
+    border: 1px solid #383838 !important;
+    border-radius: 999px !important;
+    padding: 3px !important;
+    margin-bottom: 0.35rem !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] button {
+    background: transparent !important;
+    color: #B5B5B5 !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    min-height: 28px !important;
+    padding: 0.15rem 0.6rem !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] button[aria-checked="true"],
+section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] {
+    background: #D4F25E !important;
+    color: #141414 !important;
+}
+section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] button[aria-checked="true"] *,
+section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] * {
+    color: #141414 !important;
 }
 
 /* ---------- Logo Row ---------- */
@@ -139,7 +161,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
     font-weight: 800;
     color: #FFFFFF;
     letter-spacing: -0.4px;
-    margin: 0 0 1.2rem 0;
+    margin: 0 0 0.45rem 0;
     white-space: nowrap;
 }
 
@@ -155,8 +177,8 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
     flex-shrink: 0;
 }
 
-/* Reset active wrapper container so active button matches inactive spacing */
-section[data-testid="stSidebar"] [class*="st-key-nav_active_"] {
+section[data-testid="stSidebar"] [class*="st-key-nav_active_"],
+section[data-testid="stSidebar"] [class*="st-key-nav_ai_"] {
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
@@ -180,7 +202,6 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] {
     box-sizing: border-box;
 }
 
-/* Tab Text and Icons */
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] * {
     color: #FFFFFF !important;
     font-weight: 500;
@@ -188,7 +209,6 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] * {
     line-height: 1.25 !important;
 }
 
-/* Arrow */
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]::after {
     content: "→";
     margin-left: auto;
@@ -200,7 +220,6 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]::after {
     flex-shrink: 0;
 }
 
-/* Hover */
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover {
     background: #3A3A3A !important;
     border-color: #555555 !important;
@@ -211,6 +230,48 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover::afte
     color: #D4F25E;
 }
 
+/* ---------- Highlighted & Animated AI Assistant Tab ---------- */
+@keyframes aiGlowPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(212, 242, 94, 0.30), 0 0 12px rgba(255, 90, 31, 0.20);
+        border-color: rgba(212, 242, 94, 0.55);
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(212, 242, 94, 0.08), 0 0 18px rgba(212, 242, 94, 0.42);
+        border-color: #FF5A1F;
+    }
+}
+
+@keyframes aiGradientFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+section[data-testid="stSidebar"] .st-key-nav_ai_7 a[data-testid="stPageLink-NavLink"] {
+    background: linear-gradient(115deg, #1E2414, #2B2B2B, #301E17, #1E2414) !important;
+    background-size: 260% 260% !important;
+    border: 1.5px solid #D4F25E !important;
+    animation: aiGlowPulse 2.6s ease-in-out infinite, aiGradientFlow 6s ease infinite !important;
+}
+
+section[data-testid="stSidebar"] .st-key-nav_ai_7 a[data-testid="stPageLink-NavLink"] * {
+    color: #D4F25E !important;
+    font-weight: 700 !important;
+}
+
+section[data-testid="stSidebar"] .st-key-nav_ai_7 a[data-testid="stPageLink-NavLink"]::after {
+    content: "✦";
+    color: #FF5A1F !important;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+section[data-testid="stSidebar"] .st-key-nav_ai_7 a[data-testid="stPageLink-NavLink"]:hover {
+    transform: translateY(-1px);
+    border-color: #FF5A1F !important;
+}
+
 /* ---------- Active Page (Guaranteed Lime #D4F25E) ---------- */
 section[data-testid="stSidebar"] [class*="st-key-nav_active_"] a[data-testid="stPageLink-NavLink"],
 section[data-testid="stSidebar"] [class*="st-key-nav_active_"] a[data-testid="stPageLink-NavLink"]:hover,
@@ -218,6 +279,8 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-curren
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-current="page"]:hover {
     background: #D4F25E !important;
     border-color: #D4F25E !important;
+    animation: none !important;
+    box-shadow: none !important;
 }
 
 section[data-testid="stSidebar"] [class*="st-key-nav_active_"] a[data-testid="stPageLink-NavLink"] *,
@@ -227,7 +290,6 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-curren
     font-weight: 700 !important;
 }
 
-/* Active Arrow */
 section[data-testid="stSidebar"] [class*="st-key-nav_active_"] a[data-testid="stPageLink-NavLink"]::after,
 section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-current="page"]::after {
     content: "↘";
@@ -291,7 +353,6 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-curren
     padding-bottom: 0.3rem;
 }
 
-/* Bottom Card Button */
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"],
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"][aria-current="page"] {
     background: #D4F25E !important;
@@ -309,7 +370,6 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
     font-size: 0.84rem !important;
 }
 
-/* Bottom Card Arrow */
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"]::after,
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"][aria-current="page"]::after {
     content: "→";
@@ -334,7 +394,6 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
     color: #FFFFFF !important;
 }
 
-/* ---------- Compact Height Responsiveness (Laptop / Shorter Viewports) ---------- */
 @media (max-height: 760px) {
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
         padding: 0.5rem 0.9rem 0.65rem 0.9rem !important;
@@ -348,9 +407,8 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
     }
     .side-logo {
         font-size: 1.22rem;
-        margin-bottom: 0.35rem;
+        margin-bottom: 0.25rem;
     }
-
     .side-logo-icon {
         width: 30px;
         height: 30px;
@@ -365,7 +423,41 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
         padding: 0.75rem 0.85rem !important;
     }
 }
+</style>
+"""
 
+SIDEBAR_RTL_CSS = """
+<style>
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"] {
+    direction: rtl;
+    text-align: right;
+}
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]::after {
+    content: "←";
+    margin-left: 0;
+    margin-right: auto;
+    padding-left: 0;
+    padding-right: 0.5rem;
+}
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"]:hover::after {
+    transform: translateX(-3px);
+}
+section[data-testid="stSidebar"] [class*="st-key-nav_active_"] a[data-testid="stPageLink-NavLink"]::after,
+section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-current="page"]::after {
+    content: "↙";
+    margin: -0.15rem auto -0.15rem -0.25rem;
+    padding-right: 0;
+}
+.st-key-side_card {
+    direction: rtl;
+    text-align: right;
+}
+section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"]::after,
+section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"][aria-current="page"]::after {
+    content: "←";
+    margin: 0 auto 0 0;
+    padding-right: 0;
+}
 </style>
 """
 
@@ -381,10 +473,14 @@ def _get_caller_filename() -> str:
 
 def render_sidebar():
     current_file = _get_caller_filename()
+    get_lang()
+    ar = is_ar()
+
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
+    if ar:
+        st.markdown(SIDEBAR_RTL_CSS, unsafe_allow_html=True)
 
     with st.sidebar:
-
         # Logo
         st.markdown(
             '<div class="side-logo">'
@@ -393,47 +489,55 @@ def render_sidebar():
             unsafe_allow_html=True,
         )
 
+        # Language Switcher (EN / العربية)
+        st.segmented_control(
+            "Language",
+            options=LANG_OPTIONS,
+            format_func=lambda opt: LANG_LABELS.get(opt, opt),
+            selection_mode="single",
+            key="fw_lang",
+            label_visibility="collapsed",
+            width="stretch",
+        )
+        # Guard against Streamlit segmented_control returning None when clicked twice
+        if st.session_state.get("fw_lang") not in LANG_OPTIONS:
+            st.session_state["fw_lang"] = "EN"
+            st.rerun()
+
         # Navigation
-        for idx, (path, label, icon) in enumerate(NAV_ITEMS):
+        for idx, (path, label_en, label_ar, icon) in enumerate(NAV_ITEMS):
+            label = label_ar if ar else label_en
             is_active = Path(path).name == current_file
+            is_ai = Path(path).name == "7_AI_Assistant.py"
             if is_active:
                 with st.container(key=f"nav_active_{idx}"):
-                    st.page_link(
-                        path,
-                        label=label,
-                        icon=icon,
-                        width="stretch",
-                    )
+                    st.page_link(path, label=label, icon=icon, width="stretch")
+            elif is_ai:
+                with st.container(key=f"nav_ai_{idx}"):
+                    st.page_link(path, label=f"{label} · AI" if not ar else f"{label} ✨", icon=icon, width="stretch")
             else:
-                st.page_link(
-                    path,
-                    label=label,
-                    icon=icon,
-                    width="stretch",
-                )
+                st.page_link(path, label=label, icon=icon, width="stretch")
 
         # Bottom Card
         with st.container(key="side_card"):
+            badge_txt = "بيانات حية" if ar else "Live data"
+            card_title = "ذكاء أسعار الغذاء" if ar else "Food Price Intelligence"
+            card_desc = (
+                "تابع الأسعار والتوقعات والمخاطر عبر سوق الغذاء المصري."
+                if ar
+                else "Track prices, forecasts and risks across Egypt's food market."
+            )
+            btn_label = "عرض تنبيهات المخاطر" if ar else "View risk alerts"
 
             st.markdown(
-                """
+                f"""
                 <div class="side-badge-row">
-                    <span class="side-badge">Live data</span>
+                    <span class="side-badge">{badge_txt}</span>
                 </div>
-
-                <div class="side-card-title">
-                    Food Price Intelligence
-                </div>
-
-                <div class="side-card-desc">
-                    Track prices, forecasts and risks across Egypt's food market.
-                </div>
+                <div class="side-card-title">{card_title}</div>
+                <div class="side-card-desc">{card_desc}</div>
                 """,
                 unsafe_allow_html=True,
             )
 
-            st.page_link(
-                "pages/6_Alerts_and_Risk.py",
-                label="View risk alerts",
-                width="stretch",
-            )
+            st.page_link("pages/6_Alerts_and_Risk.py", label=btn_label, width="stretch")

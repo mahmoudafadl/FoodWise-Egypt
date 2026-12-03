@@ -11,7 +11,7 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-from utils import load_alerts, load_master_data
+from i18n import build_item_ar_map, cat_label, fmt_month, is_ar, item_label, t
 from sidebar import render_sidebar
 from theme import (
     INK,
@@ -30,6 +30,7 @@ from theme import (
     section_header,
     style_chart,
 )
+from utils import load_alerts, load_master_data
 
 st.set_page_config(
     page_title="Market Overview | FoodWise Egypt",
@@ -37,8 +38,9 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-apply_theme()
 render_sidebar()
+apply_theme()
+ar = is_ar()
 
 
 @st.cache_data(show_spinner=False)
@@ -57,12 +59,7 @@ def build_price_index_series(
     category: str,
     commodity: str,
 ) -> tuple[pd.DataFrame, pd.Timestamp]:
-    """
-    Build an equal-weight normalized price index (base = 100 at window start).
-
-    Uses a 12-month lookback window (up to 13 monthly points ending at selected_date).
-    Each commodity is normalized to its own base-month price before averaging.
-    """
+    """Build an equal-weight normalized price index (base = 100 at window start)."""
     scoped = df[df["date"] <= selected_date].copy()
     if category != "All categories":
         scoped = scoped[scoped["category_en"] == category]
@@ -93,12 +90,13 @@ def build_price_index_series(
 
 def render_trend_chart(series: pd.DataFrame, base_date: pd.Timestamp) -> go.Figure:
     """Create a clean Plotly area/line chart for the equal-weight food price index."""
+    base_lbl = fmt_month(base_date, short=True)
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=series["date"],
             y=series["index_val"],
-            name=f"Food price index ({base_date.strftime('%b %Y')} = 100)",
+            name=t(f"Food price index ({base_lbl} = 100)", f"مؤشر أسعار الغذاء ({base_lbl} = 100)"),
             mode="lines+markers",
             line=dict(color=INK, width=3, shape="spline", smoothing=0.6),
             marker=dict(size=9, color=ORANGE, line=dict(color="#fff", width=2)),
@@ -106,7 +104,7 @@ def render_trend_chart(series: pd.DataFrame, base_date: pd.Timestamp) -> go.Figu
             fillcolor="rgba(212, 242, 94, 0.35)",
             hovertemplate=(
                 "<b>%{x|%b %Y}</b><br>"
-                f"Index ({base_date.strftime('%b %Y')} = 100): "
+                f"{t('Index', 'المؤشر')} ({base_lbl} = 100): "
                 "<b>%{y:.1f}</b><extra></extra>"
             ),
         )
@@ -122,7 +120,7 @@ def render_trend_chart(series: pd.DataFrame, base_date: pd.Timestamp) -> go.Figu
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
         yaxis=dict(
-            title="Normalized price index",
+            title=t("Normalized price index", "مؤشر الأسعار القياسي"),
             range=[max(0.0, y_min - pad), y_max + pad],
             zeroline=False,
         ),
@@ -136,12 +134,7 @@ def render_risk_heatmap(
     selected_date: pd.Timestamp,
     selected_category: str,
 ) -> go.Figure:
-    """
-    Heatmap of model-based risk: share of items at Medium or High risk, per category and month.
-
-    Shows the 6 months ending at selected_date. A cell is the forecast made in that month for the next one.
-    Months without model forecasts (before the backtest starts) are shown as N/A.
-    """
+    """Heatmap of model-based risk: share of items at Medium or High risk, per category and month."""
     idx = master_dates.index(selected_date)
     window_dates = master_dates[max(0, idx - 5) : idx + 1]
 
@@ -159,12 +152,13 @@ def render_risk_heatmap(
 
     x_labels = [pd.Timestamp(dt).strftime("%b %Y") for dt in window_dates]
     y_labels = [
-        f"★ {cat}" if (selected_category != "All categories" and cat == selected_category) else cat
+        f"★ {cat_label(cat)}" if (selected_category != "All categories" and cat == selected_category) else cat_label(cat)
         for cat in categories
     ]
 
     z_vals, text_grid, hover_grid = [], [], []
     for cat in categories:
+        cat_disp = cat_label(cat)
         z_row, text_row, hover_row = [], [], []
         for dt in window_dates:
             key = (cat, dt)
@@ -174,13 +168,14 @@ def render_risk_heatmap(
                 z_row.append(share)
                 text_row.append(f"{share:.0f}%")
                 hover_row.append(
-                    f"<b>{cat}</b><br>{pd.Timestamp(dt):%b %Y}<br>"
-                    f"Medium/High risk: <b>{int(g['elevated'])} of {int(g['items'])} items</b><br>High: {int(g['high'])}"
+                    f"<b>{cat_disp}</b><br>{fmt_month(dt, short=True)}<br>"
+                    f"{t('Medium/High risk', 'خطر متوسط/مرتفع')}: <b>{int(g['elevated'])} / {int(g['items'])}</b><br>"
+                    f"{t('High', 'مرتفع')}: {int(g['high'])}"
                 )
             else:
                 z_row.append(np.nan)
                 text_row.append("N/A")
-                hover_row.append(f"<b>{cat}</b><br>{pd.Timestamp(dt):%b %Y}<br>No model forecast")
+                hover_row.append(f"<b>{cat_disp}</b><br>{fmt_month(dt, short=True)}<br>{t('No model forecast', 'لا يوجد توقع')}")
         z_vals.append(z_row)
         text_grid.append(text_row)
         hover_grid.append(hover_row)
@@ -213,26 +208,30 @@ def render_risk_heatmap(
     return style_chart(fig, height=355)
 
 
-def format_movers_table(movers_df: pd.DataFrame) -> pd.DataFrame:
+def format_movers_table(movers_df: pd.DataFrame, item_ar_map: dict[str, str]) -> pd.DataFrame:
     """Format Top Price Movers columns cleanly for st.dataframe."""
     out = movers_df[["filter_en", "category_en", "price", "mom_pct"]].copy()
+    if is_ar():
+        out["filter_en"] = out["filter_en"].map(lambda x: item_label(x, item_ar_map))
+        out["category_en"] = out["category_en"].map(cat_label)
 
     def _direction(val: float) -> str:
         if pd.isna(val):
             return "N/A"
         if val > 0.05:
-            return "↑ Rising"
+            return t("↑ Rising", "↑ ارتفاع")
         if val < -0.05:
-            return "↓ Falling"
-        return "• Stable"
+            return t("↓ Falling", "↓ انخفاض")
+        return t("• Stable", "• مستقر")
 
     out["Direction"] = out["mom_pct"].apply(_direction)
     out = out.rename(
         columns={
-            "filter_en": "Commodity",
-            "category_en": "Category",
-            "price": "Current Price (EGP)",
-            "mom_pct": "Monthly Change (%)",
+            "filter_en": t("Commodity", "السلعة"),
+            "category_en": t("Category", "الفئة"),
+            "price": t("Current Price (EGP)", "السعر الحالي (جنيه)"),
+            "mom_pct": t("Monthly Change (%)", "التغير الشهري (%)"),
+            "Direction": t("Direction", "الاتجاه"),
         }
     )
     return out
@@ -243,12 +242,17 @@ def format_movers_table(movers_df: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 raw_df = load_master_data()
 if raw_df.empty:
-    hero("📊 FOOD PRICE INTELLIGENCE", "Market <span>Overview</span>", "A snapshot of food prices and market conditions in Egypt.")
-    st.warning("Market dataset is currently unavailable. Please ensure the data pipeline has completed.")
+    hero(
+        t("📊 FOOD PRICE INTELLIGENCE", "📊 ذكاء أسعار الغذاء"),
+        t("Market <span>Overview</span>", "نظرة عامة على <span>السوق</span>"),
+        t("A snapshot of food prices and market conditions in Egypt.", "ملخص شامل لأسعار الغذاء وأوضاع السوق في مصر."),
+    )
+    st.warning(t("Market dataset is currently unavailable. Please ensure the data pipeline has completed.", "بيانات السوق غير متاحة حالياً."))
     st.stop()
 
 alerts = load_alerts()
 has_risk = not alerts.empty
+item_ar_map = build_item_ar_map(raw_df)
 
 df = prepare_market_data(raw_df)
 all_dates = sorted(df["date"].unique())
@@ -271,7 +275,6 @@ def _reset_filters() -> None:
     st.session_state["mo_commodity"] = "All commodities"
 
 
-# Precompute export dataset matching current filter state
 sel_month_preview = st.session_state["mo_month"]
 sel_cat_preview = st.session_state["mo_category"]
 sel_comm_preview = st.session_state["mo_commodity"]
@@ -287,47 +290,52 @@ if has_risk:
     export_df = export_df.merge(month_risk, on="filter_id", how="left")
     export_cols.append("model_risk_level")
 
-# 1. Header
 page_header(
-    badge="📊 FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM",
-    title="Market <span>Overview</span>",
-    subtitle="A snapshot of food prices and market conditions in Egypt.",
-    export_label="Export data",
+    badge=t("📊 FOOD PRICE INTELLIGENCE & EARLY WARNING SYSTEM", "📊 نظام ذكاء أسعار الغذاء والإنذار المبكر"),
+    title=t("Market <span>Overview</span>", "نظرة عامة على <span>السوق</span>"),
+    subtitle=t("A snapshot of food prices and market conditions in Egypt.", "ملخص شامل لحركة الأسعار وحالة السوق الغذائي في مصر."),
+    export_label=t("Export data", "تصدير البيانات"),
     export_data=export_df[export_cols].to_csv(index=False).encode("utf-8"),
     export_filename=f"foodwise_market_overview_{sel_month_preview.strftime('%Y_%m')}.csv",
 )
 
-# 2. Data notice
 if has_risk:
     st.info(
-        f"CAPMAS & CBE dataset connected ({df['filter_id'].nunique()} commodities, "
-        f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}). "
-        "Risk figures come from the automated next-month forecasting pipeline. "
-        f"They are available from {alerts['date'].min().strftime('%b %Y')}; the latest month is the live forecast.",
+        t(
+            f"CAPMAS & CBE dataset connected ({df['filter_id'].nunique()} commodities, "
+            f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}). "
+            "Risk figures come from the automated next-month forecasting pipeline. "
+            f"They are available from {alerts['date'].min().strftime('%b %Y')}; the latest month is the live forecast.",
+            f"متصل ببيانات التعبئة والإحصاء والبنك المركزي ({df['filter_id'].nunique()} سلعة، {fmt_month(earliest_date)} – {fmt_month(latest_date)}). "
+            f"أرقام المخاطر مبنية على توقعات الشهر التالي من المنظومة الآلية (متاحة من {fmt_month(alerts['date'].min())} حتى التوقع الحالي).",
+        ),
         icon=":material/info:",
     )
 else:
     st.warning(
-        "Risk forecasts are currently unavailable; historical price statistics remain active below.",
+        t(
+            "Risk forecasts are currently unavailable; historical price statistics remain active below.",
+            "توقعات المخاطر غير متاحة حالياً؛ إحصائيات الأسعار التاريخية معروضة بالأسفل.",
+        ),
         icon=":material/warning:",
     )
 
-# 3. Filter Bar
 with card("mo_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.3, 1.4, 1.5, 1.1, 0.9], vertical_alignment="bottom")
 
     with f1:
         selected_date: pd.Timestamp = st.selectbox(
-            "Month",
+            t("Month", "الشهر"),
             options=date_options,
-            format_func=lambda d: d.strftime("%B %Y"),
+            format_func=lambda d: fmt_month(d),
             key="mo_month",
         )
 
     with f2:
         selected_category: str = st.selectbox(
-            "Food category",
+            t("Food category", "الفئة الغذائية"),
             options=categories_list,
+            format_func=lambda c: t("All categories", "كل الفئات") if c == "All categories" else cat_label(c),
             key="mo_category",
         )
 
@@ -343,8 +351,9 @@ with card("mo_filters"):
 
     with f3:
         selected_commodity: str = st.selectbox(
-            "Commodity (optional)",
+            t("Commodity (optional)", "السلعة (اختياري)"),
             options=commodity_options,
+            format_func=lambda x: t("All commodities", "كل السلع") if x == "All commodities" else item_label(x, item_ar_map),
             key="mo_commodity",
         )
 
@@ -352,13 +361,12 @@ with card("mo_filters"):
     prev_date = pd.Timestamp(all_dates[selected_idx - 1]) if selected_idx > 0 else None
 
     with f4:
-        st.caption("Compared with")
-        st.markdown(f"**{prev_date.strftime('%B %Y') if prev_date is not None else 'No prior month'}**")
+        st.caption(t("Compared with", "مقارنةً بشهر"))
+        st.markdown(f"**{fmt_month(prev_date) if prev_date is not None else t('No prior month', 'لا يوجد شهر سابق')}**")
 
     with f5:
-        st.button("Reset filters", on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
 
-# Filter data for selected scope
 month_df = df[df["date"] == selected_date].copy()
 if selected_category != "All categories":
     month_df = month_df[month_df["category_en"] == selected_category]
@@ -376,15 +384,13 @@ if n_comparable > 0:
     inc_share = (inc_count / n_comparable) * 100.0
     avg_mom_str = f"{avg_mom:+.1f}%"
     inc_str = f"{inc_count} / {n_comparable}"
-    inc_delta = f"{inc_share:.0f}% of matched basket"
+    inc_delta = t(f"{inc_share:.0f}% of matched basket", f"{inc_share:.0f}% من السلة المتطابقة")
 else:
     inc_count = 0
-    inc_share = 0.0
     avg_mom_str = "N/A"
     inc_str = f"0 / {n_commodities}"
-    inc_delta = "No prior month"
+    inc_delta = t("No prior month", "لا يوجد شهر سابق")
 
-# Model risk of the scope in the selected month (forecast made that month)
 risk_scope = pd.DataFrame()
 if has_risk:
     risk_scope = alerts[alerts["date"] == selected_date].copy()
@@ -395,55 +401,62 @@ if has_risk:
 
 cat_word = "category" if n_categories == 1 else "categories"
 
-# 4. Section: The market at a glance
 section_header(
-    "The market at a glance",
-    f"{selected_date.strftime('%B %Y')} · CAPMAS master data · Model-based risk",
+    t("The market at a glance", "نظرة سريعة على السوق"),
+    t(
+        f"{selected_date.strftime('%B %Y')} · CAPMAS master data · Model-based risk",
+        f"{fmt_month(selected_date)} · بيانات CAPMAS · مخاطر مبنية على النموذج",
+    ),
 )
 
 k1, k2, k3, k4 = st.columns(4, gap="medium")
-vs_prev = f" · vs. {prev_date.strftime('%b %Y')}" if prev_date is not None else ""
+vs_prev = t(f" · vs. {prev_date.strftime('%b %Y')}", f" · مقارنة بـ {fmt_month(prev_date)}") if prev_date is not None else ""
 
 kpi(
     k1,
-    "Avg Food Price Change (MoM)",
+    t("Avg Food Price Change (MoM)", "متوسط التغير الشهري للأسعار"),
     avg_mom_str,
-    f"Equal-weight mean · {n_comparable} items",
+    t(f"Equal-weight mean · {n_comparable} items", f"متوسط متساوي الأوزان · {n_comparable} سلعة"),
     INK,
-    help="Equal-weight mean of commodity-level Month-over-Month % changes in the selected scope.",
+    help=t("Equal-weight mean of commodity-level Month-over-Month % changes.", "متوسط نسب التغير الشهرية للسلع داخل النطاق المحدد."),
 )
 kpi(
     k2,
-    "Commodities Monitored",
+    t("Commodities Monitored", "السلع قيد المتابعة"),
     n_commodities,
-    f"{n_categories} {cat_word} in selected scope",
+    t(f"{n_categories} {cat_word} in selected scope", f"{n_categories} فئة غذائية في النطاق"),
     LIME,
-    help="Count of unique commodities matching the current filters.",
 )
 kpi(
     k3,
-    "Commodities with Price Increases",
+    t("Commodities with Price Increases", "السلع التي ارتفع سعرها"),
     inc_str,
     f"{inc_delta}{vs_prev}",
     INK_2,
-    help="Number of commodities with positive MoM price change compared with the previous month.",
 )
 if not risk_scope.empty:
     n_high = int((risk_scope["risk_level"] == "High").sum())
     n_medium = int((risk_scope["risk_level"] == "Medium").sum())
+    fc_lbl = fmt_month(risk_scope["forecast_month"].iloc[0], short=True)
     kpi(
         k4,
-        "Items at Medium/High Risk",
+        t("Items at Medium/High Risk", "سلع بمخاطر متوسطة أو مرتفعة"),
         f"{n_high + n_medium} / {len(risk_scope)}",
-        f"High {n_high} · Medium {n_medium} · forecast for {risk_scope['forecast_month'].iloc[0].strftime('%b %Y')}",
+        t(
+            f"High {n_high} · Medium {n_medium} · forecast for {fc_lbl}",
+            f"مرتفع {n_high} · متوسط {n_medium} · توقع {fc_lbl}",
+        ),
         ORANGE if n_high > 0 else (ORANGE_SOFT if n_medium > 0 else LIME),
-        help="Items whose model forecast for the next month crosses the Medium or High risk cutoff.",
     )
 else:
-    kpi(k4, "Items at Medium/High Risk", "N/A", "No model forecast for this month", INK_2,
-        help="Model forecasts exist from June 2019 (out-of-sample backtest) plus the live forecast.")
+    kpi(
+        k4,
+        t("Items at Medium/High Risk", "سلع بمخاطر متوسطة أو مرتفعة"),
+        "N/A",
+        t("No model forecast for this month", "لا يوجد توقع لهذا الشهر"),
+        INK_2,
+    )
 
-# 5. Section: Overall food price trend
 index_series, base_date = build_price_index_series(
     df=df,
     selected_date=selected_date,
@@ -451,37 +464,39 @@ index_series, base_date = build_price_index_series(
     commodity=selected_commodity,
 )
 latest_idx_val = float(index_series["index_val"].iloc[-1]) if not index_series.empty else 100.0
+sel_cat_disp = t("All categories", "كل الفئات") if selected_category == "All categories" else cat_label(selected_category)
+sel_comm_disp = t("All commodities", "كل السلع") if selected_commodity == "All commodities" else item_label(selected_commodity, item_ar_map)
 
 with card("mo_trend"):
     tr_left, tr_right = st.columns([4, 1.3], vertical_alignment="center")
     with tr_left:
         card_header(
-            "Overall food price trend",
-            f"{selected_category} · {selected_commodity} · Equal-weight normalized price index ({base_date.strftime('%b %Y')} = 100)",
+            t("Overall food price trend", "الاتجاه العام لأسعار الغذاء"),
+            t(
+                f"{sel_cat_disp} · {sel_comm_disp} · Equal-weight normalized price index ({base_date.strftime('%b %Y')} = 100)",
+                f"{sel_cat_disp} · {sel_comm_disp} · مؤشر أسعار قياسي متساوي الأوزان ({fmt_month(base_date)} = 100)",
+            ),
         )
     with tr_right:
         st.metric(
-            label="Latest index value",
-            value=f"{latest_idx_val:.1f} pts",
-            delta=f"{latest_idx_val - 100.0:+.1f}% vs. {base_date.strftime('%b %Y')}",
+            label=t("Latest index value", "قيمة المؤشر الأخيرة"),
+            value=f"{latest_idx_val:.1f} " + t("pts", "نقطة"),
+            delta=f"{latest_idx_val - 100.0:+.1f}% " + t(f"vs. {base_date.strftime('%b %Y')}", f"مقارنة بـ {fmt_month(base_date)}"),
             delta_color="inverse",
         )
 
     if len(index_series) <= 1:
-        st.info("Only one month is available up to the selected date; choose a later month to view the multi-month trend.")
+        st.info(t("Only one month is available up to the selected date; choose a later month to view the multi-month trend.", "يتوفر شهر واحد فقط حتى التاريخ المحدد؛ اختر شهراً أحدث لعرض الاتجاه."))
     else:
-        st.plotly_chart(
-            render_trend_chart(index_series, base_date),
-            width="stretch",
-            config={"displayModeBar": False},
-        )
+        st.plotly_chart(render_trend_chart(index_series, base_date), width="stretch", config={"displayModeBar": False})
 
     st.caption(
-        f"Each commodity is normalized to {base_date.strftime('%B %Y')} (= 100) before averaging. "
-        "Raw prices across commodities are never averaged directly."
+        t(
+            f"Each commodity is normalized to {base_date.strftime('%B %Y')} (= 100) before averaging. Raw prices across commodities are never averaged directly.",
+            f"يتم توحيد كل سلعة إلى {fmt_month(base_date)} (= 100) قبل حساب المتوسط؛ لا يتم جمع أو حساب متوسط الأسعار الخام مباشرة.",
+        )
     )
 
-# 6. Section: Bottom two-column row (Top Price Movers + Market Risk Heatmap)
 left_col, right_col = st.columns([1.15, 1.0], gap="medium")
 
 with left_col:
@@ -489,54 +504,56 @@ with left_col:
         m_hdr_l, m_hdr_r = st.columns([3.5, 1], vertical_alignment="center")
         with m_hdr_l:
             card_header(
-                "Top Price Movers",
-                f"Largest absolute monthly changes · {selected_date.strftime('%B %Y')} · EGP",
+                t("Top Price Movers", "أكبر السلع تحركاً"),
+                t(
+                    f"Largest absolute monthly changes · {selected_date.strftime('%B %Y')} · EGP",
+                    f"أكبر التغيرات الشهرية المطلقة · {fmt_month(selected_date)} · جنيه",
+                ),
             )
         with m_hdr_r:
-            show_all_movers = st.toggle("Show all", value=False, key="mo_show_all_movers")
+            show_all_movers = st.toggle(t("Show all", "عرض الكل"), value=False, key="mo_show_all_movers")
 
         if valid_mom.empty:
-            st.info(
-                f"No prior month is available to compute monthly price movers for {selected_date.strftime('%B %Y')}."
-            )
+            st.info(t(f"No prior month is available to compute monthly price movers for {selected_date.strftime('%B %Y')}.", "لا يوجد شهر سابق لحساب التغيرات الشهرية."))
         else:
             sorted_movers = valid_mom.sort_values("abs_mom_pct", ascending=False)
             display_movers = sorted_movers if show_all_movers else sorted_movers.head(6)
-            formatted_df = format_movers_table(display_movers)
+            formatted_df = format_movers_table(display_movers, item_ar_map)
             dynamic_height = min(340, 48 + len(formatted_df) * 38)
 
+            price_col = t("Current Price (EGP)", "السعر الحالي (جنيه)")
+            mom_col = t("Monthly Change (%)", "التغير الشهري (%)")
             st.dataframe(
                 formatted_df,
                 hide_index=True,
                 width="stretch",
                 height=dynamic_height,
                 column_config={
-                    "Commodity": st.column_config.TextColumn("Commodity"),
-                    "Category": st.column_config.TextColumn("Category"),
-                    "Current Price (EGP)": st.column_config.NumberColumn(
-                        "Current Price (EGP)", format="%.2f"
-                    ),
-                    "Monthly Change (%)": st.column_config.NumberColumn(
-                        "Monthly Change (%)", format="%+.1f%%"
-                    ),
-                    "Direction": st.column_config.TextColumn("Direction"),
+                    price_col: st.column_config.NumberColumn(price_col, format="%.2f"),
+                    mom_col: st.column_config.NumberColumn(mom_col, format="%+.1f%%"),
                 },
             )
             st.caption(
-                f"Showing {len(display_movers)} of {n_comparable} comparable commodities · Prices in EGP (CAPMAS)"
+                t(
+                    f"Showing {len(display_movers)} of {n_comparable} comparable commodities · Prices in EGP (CAPMAS)",
+                    f"عرض {len(display_movers)} من أصل {n_comparable} سلعة · الأسعار بالجنيه المصري (CAPMAS)",
+                )
             )
 
 with right_col:
     with card("mo_heatmap"):
         hm_scope_note = (
-            f"Highlighting {selected_category} (★)"
+            t(f"Highlighting {sel_cat_disp} (★)", f"تمييز {sel_cat_disp} (★)")
             if selected_category != "All categories"
-            else "All 8 food categories"
+            else t("All 8 food categories", "جميع الفئات الغذائية الثماني")
         )
         card_header(
-            "Market Risk Heatmap",
-            f"Share of items at Medium/High risk by month (forecast made that month) · {hm_scope_note}",
-            badge="Model-based" if has_risk else "Unavailable",
+            t("Market Risk Heatmap", "خريطة مخاطر السوق"),
+            t(
+                f"Share of items at Medium/High risk by month · {hm_scope_note}",
+                f"نسبة السلع ذات الخطر المتوسط/المرتفع شهرياً · {hm_scope_note}",
+            ),
+            badge=t("Model-based", "توقعات النموذج") if has_risk else t("Unavailable", "غير متاح"),
             badge_variant="lime" if has_risk else "neutral",
         )
 
@@ -552,22 +569,34 @@ with right_col:
                 config={"displayModeBar": False},
             )
             st.caption(
-                "Darker cells mean more items in the category are forecast to rise sharply next month. "
-                "Past months use out-of-sample forecasts; N/A means no model forecast for that month."
+                t(
+                    "Darker cells mean more items in the category are forecast to rise sharply next month. N/A means no model forecast for that month.",
+                    "الخلايا الأدكن تعني زيادة نسبة السلع المتوقع ارتفاعها في الشهر التالي داخل الفئة. N/A تعني عدم توفر توقع لذلك الشهر.",
+                )
             )
         else:
-            st.info("The risk heatmap will appear once risk forecasts are generated by the monthly pipeline.", icon=":material/info:")
+            st.info(t("The risk heatmap will appear once risk forecasts are generated by the monthly pipeline.", "ستظهر خريطة المخاطر بعد توليد توقعات المخاطر من المنظومة الشهرية."), icon=":material/info:")
 
-# 7. Methodology & dataset notes
-with st.expander("Methodology & Data Notes"):
-    st.markdown(
-        f"""
+with st.expander(t("Methodology & Data Notes", "منهجية الحساب وملاحظات البيانات")):
+    if ar:
+        st.markdown(
+            f"""
+- **مصادر البيانات:** أسعار التجزئة الشهرية الرسمية من الجهاز المركزي للتعبئة العامة والإحصاء (CAPMAS) متكاملة مع مؤشرات البنك المركزي المصري وبيانات الطقس الإقليمي لـ **{df['filter_id'].nunique()} سلعة** عبر **{len(all_dates)} شهراً** ({fmt_month(earliest_date)} – {fmt_month(latest_date)}؛ بيانات رسمية حتى يونيو 2026 ومكملة بالنموذج بعدها).
+- **متوسط التغير الشهري (MoM):** المتوسط المتساوي الأوزان للتغيرات الشهرية `(السعر الحالي − السعر السابق) / السعر السابق × 100` داخل النطاق المختار.
+- **الاتجاه العام للأسعار (Base = 100):** تُنسب كل سلعة إلى **100** في بداية نافذة الـ 12 شهراً ثم يُحسب المتوسط، لمنع السلع مرتفعة الثمن من السيطرة على المؤشر.
+- **أكبر السلع تحركاً:** ترتيب السلع تنازلياً حسب القيمة المطلقة لنسبة التغير الشهري.
+- **مستويات الخطر وخريطة المخاطر:** مبنية على توقع النموذج للشهر التالي مقارنةً بالتوقعات التاريخية (**أعلى 10% = مرتفع**، **الـ 20% التالية = متوسط**)، بحدود منفصلة للخضر والفاكهة عن باقي السلع.
+            """
+        )
+    else:
+        st.markdown(
+            f"""
 - **Data Sources:** Official monthly CAPMAS retail food prices harmonized with Central Bank of Egypt (CBE) macroeconomic indicators and Open-Meteo regional weather across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}; official CAPMAS prices through Jun 2026, model-continued thereafter).
 - **Average Food Price Change (MoM):** Equal-weight mean of commodity-level monthly percentage changes `(Current Price − Previous Price) / Previous Price × 100` within the active filters.
 - **Overall Food Price Trend:** Each commodity in scope is normalized to **Base = 100** at the start of the 12-month lookback window (`Current Price / Base-Month Price × 100`) and then averaged across commodities, preventing high-priced items from dominating lower-priced essentials.
 - **Top Price Movers:** Commodities ranked descending by absolute monthly percentage change (`|MoM %|`).
 - **Items at Medium/High Risk & Heatmap:** Derived from the automated next-month forecasting pipeline. Each item's risk level ranks its predicted change against past out-of-sample forecasts (**top 10% = High risk**, **next 20% = Medium risk**), using separate thresholds for *Vegetables & Fruits* versus other food groups. The heatmap shows the share of each category's items at Medium or High risk.
-        """
-    )
+            """
+        )
 
-footer()
+footer(t("FoodWise Egypt • Food Price Intelligence Platform", "FoodWise مصر • منصة ذكاء أسعار الغذاء"))

@@ -10,6 +10,7 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from i18n import build_item_ar_map, cat_label, fmt_month, is_ar, item_label, t
 from sidebar import render_sidebar
 from theme import (
     CHART_PALETTE,
@@ -36,8 +37,9 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-apply_theme()
 render_sidebar()
+apply_theme()
+ar = is_ar()
 
 
 @st.cache_data(show_spinner=False)
@@ -49,24 +51,28 @@ def prepare_explorer_data(raw_df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def render_price_chart(plot_df: pd.DataFrame, commodities: list[str]) -> go.Figure:
+def render_price_chart(
+    plot_df: pd.DataFrame, commodities: list[str], item_ar_map: dict[str, str]
+) -> go.Figure:
     """Build a Plotly line chart of historical monthly prices (EGP) for 1–5 commodities."""
     fig = go.Figure()
+    unit_lbl = t("EGP", "جنيه")
     for idx, item in enumerate(commodities):
         sub = plot_df[plot_df["filter_en"] == item].sort_values("date")
         if sub.empty:
             continue
+        disp = item_label(item, item_ar_map)
         color = CHART_PALETTE[idx % len(CHART_PALETTE)]
         fig.add_trace(
             go.Scatter(
                 x=sub["date"],
                 y=sub["price"],
-                name=f"{item} (EGP)",
+                name=f"{disp} ({unit_lbl})",
                 mode="lines",
                 line=dict(color=color, width=2.6, shape="spline", smoothing=0.35),
                 hovertemplate=(
-                    f"<b>{item}</b><br>"
-                    "%{x|%b %Y}: <b>%{y:.2f} EGP</b><extra></extra>"
+                    f"<b>{disp}</b><br>"
+                    f"%{{x|%b %Y}}: <b>%{{y:.2f}} {unit_lbl}</b><extra></extra>"
                 ),
             )
         )
@@ -76,7 +82,7 @@ def render_price_chart(plot_df: pd.DataFrame, commodities: list[str]) -> go.Figu
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=None, showgrid=False, tickformat="%b %Y"),
-        yaxis=dict(title="Price (EGP)", rangemode="tozero", zeroline=False),
+        yaxis=dict(title=t("Price (EGP)", "السعر (جنيه)"), rangemode="tozero", zeroline=False),
     )
     return style_chart(fig, height=340)
 
@@ -86,21 +92,10 @@ def get_macro_highlights(
     start_date: pd.Timestamp,
     end_date: pd.Timestamp,
 ) -> list[dict]:
-    """
-    Extract the two largest observed CBE macro shifts within [start_date, end_date].
-
-    Uses actual dataset columns (usd_sell_end, usd_mom_pct, headline_inflation_mom,
-    cbe_lending_rate); no external event-log table exists in master_food_dataset.csv.
-    """
+    """Extract the two largest observed CBE macro shifts within [start_date, end_date]."""
     macro = (
         df[(df["date"] >= start_date) & (df["date"] <= end_date)][
-            [
-                "date",
-                "usd_sell_end",
-                "usd_mom_pct",
-                "headline_inflation_mom",
-                "cbe_lending_rate",
-            ]
+            ["date", "usd_sell_end", "usd_mom_pct", "headline_inflation_mom", "cbe_lending_rate"]
         ]
         .drop_duplicates("date")
         .sort_values("date")
@@ -123,20 +118,23 @@ def get_macro_highlights(
         rate = float(row["cbe_lending_rate"]) if pd.notna(row["cbe_lending_rate"]) else 0.0
 
         if abs(usd_mom) >= 5.0:
-            title = f"FX shift: USD/EGP {usd_mom:+.1f}% MoM"
+            title = t(f"FX shift: USD/EGP {usd_mom:+.1f}% MoM", f"تحرك بسعر الصرف: الدولار {usd_mom:+.1f}% شهرياً")
         elif abs(cpi_mom) >= 2.0:
-            title = f"Inflation surge: Headline CPI {cpi_mom:+.1f}% MoM"
+            title = t(f"Inflation surge: Headline CPI {cpi_mom:+.1f}% MoM", f"قفزة تضخم: التضخم العام {cpi_mom:+.1f}% شهرياً")
         else:
-            title = f"Notable macro point: USD/EGP {usd_end:.2f}"
+            title = t(f"Notable macro point: USD/EGP {usd_end:.2f}", f"نقطة اقتصادية بارزة: الدولار {usd_end:.2f} جنيه")
 
         highlights.append(
             {
-                "date_label": dt.strftime("%b %Y"),
+                "date_label": fmt_month(dt, short=True),
                 "title": title,
-                "detail": (
+                "detail": t(
                     f"Observed CBE indicators — USD/EGP sell close: {usd_end:.2f} EGP "
                     f"({usd_mom:+.1f}% MoM), Headline CPI MoM: {cpi_mom:+.2f}%, "
-                    f"CBE lending rate: {rate:.2f}%."
+                    f"CBE lending rate: {rate:.2f}%.",
+                    f"مؤشرات البنك المركزي المسجلة — إغلاق الدولار: {usd_end:.2f} جنيه "
+                    f"({usd_mom:+.1f}% شهرياً)، التضخم الشهري العام: {cpi_mom:+.2f}%، "
+                    f"سعر الإقراض: {rate:.2f}%.",
                 ),
             }
         )
@@ -149,13 +147,14 @@ def get_macro_highlights(
 raw_df = load_master_data()
 if raw_df.empty:
     hero(
-        "📈 HISTORICAL PRICE ANALYSIS",
-        "Price <span>Explorer</span>",
-        "Explore historical prices across Egyptian food commodities.",
+        t("📈 HISTORICAL PRICE ANALYSIS", "📈 تحليل الأسعار التاريخية"),
+        t("Price <span>Explorer</span>", "مستكشف <span>الأسعار</span>"),
+        t("Explore historical prices across Egyptian food commodities.", "استكشف المسار التاريخي لأسعار السلع الغذائية في مصر."),
     )
-    st.warning("Market dataset is currently unavailable. Please ensure the data pipeline has completed.")
+    st.warning(t("Market dataset is currently unavailable. Please ensure the data pipeline has completed.", "بيانات السوق غير متاحة حالياً."))
     st.stop()
 
+item_ar_map = build_item_ar_map(raw_df)
 df = prepare_explorer_data(raw_df)
 all_dates = [pd.Timestamp(d) for d in sorted(df["date"].unique())]
 earliest_date = all_dates[0]
@@ -168,7 +167,6 @@ default_commodity = (
     else all_commodities[0]
 )
 
-# Initialize session state
 if "pe_category" not in st.session_state or st.session_state["pe_category"] not in categories_list:
     st.session_state["pe_category"] = "All categories"
 if "pe_commodity" not in st.session_state or st.session_state["pe_commodity"] not in all_commodities:
@@ -203,12 +201,10 @@ def _apply_horizon() -> None:
         st.session_state["pe_end"] = latest_date
     elif horizon == "5 years":
         target_start = end_dt - pd.DateOffset(months=59)
-        snapped = next((d for d in all_dates if d >= target_start), earliest_date)
-        st.session_state["pe_start"] = snapped
+        st.session_state["pe_start"] = next((d for d in all_dates if d >= target_start), earliest_date)
     elif horizon == "1 year":
         target_start = end_dt - pd.DateOffset(months=11)
-        snapped = next((d for d in all_dates if d >= target_start), earliest_date)
-        st.session_state["pe_start"] = snapped
+        st.session_state["pe_start"] = next((d for d in all_dates if d >= target_start), earliest_date)
 
 
 def _sync_dates_on_manual_change() -> None:
@@ -217,18 +213,14 @@ def _sync_dates_on_manual_change() -> None:
     st.session_state["pe_horizon"] = None
 
 
-# Determine active commodity options for export preview and filter bar
 active_cat = st.session_state["pe_category"]
 if active_cat == "All categories":
     commodity_options = all_commodities
 else:
-    commodity_options = sorted(
-        df.loc[df["category_en"] == active_cat, "filter_en"].unique().tolist()
-    )
+    commodity_options = sorted(df.loc[df["category_en"] == active_cat, "filter_en"].unique().tolist())
 if st.session_state["pe_commodity"] not in commodity_options:
     st.session_state["pe_commodity"] = commodity_options[0]
 
-# Precompute export dataframe matching current selection
 export_commodities = [st.session_state["pe_commodity"]]
 if st.session_state["pe_compare"]:
     extra = [c for c in st.session_state["pe_compare_items"] if c != st.session_state["pe_commodity"]]
@@ -239,86 +231,78 @@ export_df = df[
     & (df["date"] >= st.session_state["pe_start"])
     & (df["date"] <= st.session_state["pe_end"])
 ][
-    [
-        "filter_id",
-        "filter_en",
-        "category_en",
-        "date",
-        "price",
-        "prev_price",
-        "mom_pct",
-        "usd_sell_end",
-        "headline_inflation_mom",
-        "cbe_lending_rate",
-    ]
+    ["filter_id", "filter_en", "category_en", "date", "price", "prev_price", "mom_pct", "usd_sell_end", "headline_inflation_mom", "cbe_lending_rate"]
 ].sort_values(["filter_en", "date"])
 
-# 1. Header
 page_header(
-    badge="📈 HISTORICAL PRICE ANALYSIS",
-    title="Price <span>Explorer</span>",
-    subtitle="Explore historical prices across food commodities.",
-    export_label="Export data",
+    badge=t("📈 HISTORICAL PRICE ANALYSIS", "📈 تحليل الأسعار التاريخية"),
+    title=t("Price <span>Explorer</span>", "مستكشف <span>الأسعار</span>"),
+    subtitle=t("Explore historical prices across food commodities.", "تابع المسار التاريخي لأسعار السلع الغذائية وقارن بينها."),
+    export_label=t("Export data", "تصدير البيانات"),
     export_data=export_df.to_csv(index=False).encode("utf-8"),
     export_filename=f"foodwise_price_explorer_{st.session_state['pe_start'].strftime('%Y_%m')}_to_{st.session_state['pe_end'].strftime('%Y_%m')}.csv",
 )
 
-# 2. Data Coverage Notice
 st.info(
-    f"Connected to the CAPMAS & CBE historical dataset ({df['filter_id'].nunique()} commodities, "
-    f"{earliest_date.strftime('%B %Y')} – {latest_date.strftime('%B %Y')}). "
-    "Prices are reported as national CAPMAS averages in EGP, and economic highlights reflect "
-    "observed Central Bank of Egypt (CBE) macroeconomic shifts.",
+    t(
+        f"Connected to the CAPMAS & CBE historical dataset ({df['filter_id'].nunique()} commodities, "
+        f"{earliest_date.strftime('%B %Y')} – {latest_date.strftime('%B %Y')}). "
+        "Prices are reported as national CAPMAS averages in EGP, and economic highlights reflect "
+        "observed Central Bank of Egypt (CBE) macroeconomic shifts.",
+        f"متصل ببيانات التعبئة والإحصاء والبنك المركزي ({df['filter_id'].nunique()} سلعة، {fmt_month(earliest_date)} – {fmt_month(latest_date)}). "
+        "الأسعار تمثل المتوسطات القومية بالجنيه المصري، وملاحظات السياق الاقتصادي مستخلصة من مؤشرات البنك المركزي المسجلة.",
+    ),
     icon=":material/info:",
 )
 
-# 3. Filter Bar
 with card("pe_filters"):
     f1, f2, f3, f4, f5 = st.columns([1.5, 1.3, 1.15, 1.15, 0.85], vertical_alignment="bottom")
 
     with f1:
         selected_commodity: str = st.selectbox(
-            "Commodity",
+            t("Commodity", "السلعة"),
             options=commodity_options,
+            format_func=lambda x: item_label(x, item_ar_map),
             key="pe_commodity",
         )
 
     with f2:
         selected_category: str = st.selectbox(
-            "Food category",
+            t("Food category", "الفئة الغذائية"),
             options=categories_list,
+            format_func=lambda c: t("All categories", "كل الفئات") if c == "All categories" else cat_label(c),
             key="pe_category",
         )
 
     with f3:
         start_date: pd.Timestamp = st.selectbox(
-            "Date range (from)",
+            t("Date range (from)", "من شهر"),
             options=all_dates,
-            format_func=lambda d: d.strftime("%B %Y"),
+            format_func=lambda d: fmt_month(d),
             key="pe_start",
             on_change=_sync_dates_on_manual_change,
         )
 
     with f4:
         end_date: pd.Timestamp = st.selectbox(
-            "Date range (to)",
+            t("Date range (to)", "إلى شهر"),
             options=all_dates,
-            format_func=lambda d: d.strftime("%B %Y"),
+            format_func=lambda d: fmt_month(d),
             key="pe_end",
             on_change=_sync_dates_on_manual_change,
         )
 
     with f5:
-        st.button("Reset filters", on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
 
     c_left, c_right = st.columns([3.5, 1.2], vertical_alignment="center")
     with c_left:
         compare_enabled: bool = st.checkbox(
-            "Compare commodities (up to 5 series, including your selected commodity)",
+            t("Compare commodities (up to 5 series, including your selected commodity)", "مقارنة سلع متعددة (حتى 5 سلع مع السلعة المختارة)"),
             key="pe_compare",
         )
     with c_right:
-        st.caption(f"📅 {start_date.strftime('%b %Y')} – {end_date.strftime('%b %Y')}")
+        st.caption(f"📅 {fmt_month(start_date, short=True)} – {fmt_month(end_date, short=True)}")
 
     selected_series = [selected_commodity]
     if compare_enabled:
@@ -327,14 +311,14 @@ with card("pe_filters"):
             c for c in st.session_state["pe_compare_items"] if c in compare_pool
         ][:4]
         extra_commodities = st.multiselect(
-            "Additional commodities to compare (max 4)",
+            t("Additional commodities to compare (max 4)", "سلع إضافية للمقارنة (بحد أقصى 4)"),
             options=compare_pool,
+            format_func=lambda x: item_label(x, item_ar_map),
             max_selections=4,
             key="pe_compare_items",
         )
         selected_series.extend(extra_commodities)
 
-# Slice data for chart and KPIs
 chart_df = df[
     (df["filter_en"].isin(selected_series))
     & (df["date"] >= start_date)
@@ -342,102 +326,77 @@ chart_df = df[
 ].sort_values(["filter_en", "date"])
 
 primary_df = chart_df[chart_df["filter_en"] == selected_commodity].sort_values("date")
+sel_disp = item_label(selected_commodity, item_ar_map)
 
-
-# 5. KPI Section: <Selected Commodity> at a glance
 section_header(
-    f"{selected_commodity} at a glance",
-    "Selected period · Real CAPMAS observations",
+    t(f"{sel_disp} at a glance", f"ملخص سعر {sel_disp}"),
+    t("Selected period · CAPMAS observations", "الفترة المحددة · بيانات CAPMAS"),
 )
 
 if primary_df.empty:
-    st.info("Select a valid date range to view commodity KPIs.")
+    st.info(t("Select a valid date range to view commodity KPIs.", "اختر نطاقاً زمنياً صحيحاً لعرض المؤشرات."))
 else:
     latest_row = primary_df.iloc[-1]
     latest_obs_date = pd.Timestamp(latest_row["date"])
     latest_price = float(latest_row["price"])
-
     prev_price = latest_row["prev_price"]
     mom_pct = latest_row["mom_pct"]
 
     commodity_full = df[df["filter_en"] == selected_commodity].sort_values("date")
     prior_rows = commodity_full[commodity_full["date"] < latest_obs_date]
     prev_obs_label = (
-        pd.Timestamp(prior_rows.iloc[-1]["date"]).strftime("%b %Y")
+        fmt_month(pd.Timestamp(prior_rows.iloc[-1]["date"]), short=True)
         if not prior_rows.empty
-        else "No prior month"
+        else t("No prior month", "لا يوجد شهر سابق")
     )
 
     peak_idx = primary_df["price"].idxmax()
     peak_row = primary_df.loc[peak_idx]
     peak_price = float(peak_row["price"])
-    peak_date_label = pd.Timestamp(peak_row["date"]).strftime("%b %Y")
+    peak_date_label = fmt_month(pd.Timestamp(peak_row["date"]), short=True)
 
     if pd.notna(mom_pct):
         mom_val = float(mom_pct)
         mom_val_str = f"{mom_val:+.1f}%"
         if mom_val > 0.05:
-            mom_sub = "Price Increase · vs. prior month"
+            mom_sub = t("Price Increase · vs. prior month", "ارتفاع السعر · مقارنة بالشهر السابق")
             mom_dot = ORANGE
         elif mom_val < -0.05:
-            mom_sub = "Price Decrease · vs. prior month"
+            mom_sub = t("Price Decrease · vs. prior month", "انخفاض السعر · مقارنة بالشهر السابق")
             mom_dot = LIME
         else:
-            mom_sub = "Unchanged · vs. prior month"
+            mom_sub = t("Unchanged · vs. prior month", "ثابت · مقارنة بالشهر السابق")
             mom_dot = INK_2
     else:
         mom_val_str = "N/A"
-        mom_sub = "No prior month"
+        mom_sub = t("No prior month", "لا يوجد شهر سابق")
         mom_dot = INK_2
 
+    egp_u = t("EGP", "جنيه")
     k1, k2, k3, k4 = st.columns(4, gap="medium")
-    kpi(
-        k1,
-        "Latest Price",
-        f"{latest_price:.2f} EGP",
-        f"{latest_obs_date.strftime('%b %Y')} · Last observation in period",
-        INK,
-    )
-    kpi(
-        k2,
-        "Previous Month Price",
-        f"{float(prev_price):.2f} EGP" if pd.notna(prev_price) else "N/A",
-        f"{prev_obs_label} · Month before latest",
-        INK_2,
-    )
-    kpi(
-        k3,
-        "Monthly Price Change (%)",
-        mom_val_str,
-        mom_sub,
-        mom_dot,
-    )
-    kpi(
-        k4,
-        "Highest Price in Selected Period",
-        f"{peak_price:.2f} EGP",
-        f"{peak_date_label} · Maximum monthly observation",
-        ORANGE,
-    )
+    kpi(k1, t("Latest Price", "أحدث سعر"), f"{latest_price:.2f} {egp_u}", f"{fmt_month(latest_obs_date, short=True)} · " + t("Last observation", "أحدث قراءة"), INK)
+    kpi(k2, t("Previous Month Price", "سعر الشهر السابق"), f"{float(prev_price):.2f} {egp_u}" if pd.notna(prev_price) else "N/A", f"{prev_obs_label} · " + t("Month before latest", "الشهر السابق"), INK_2)
+    kpi(k3, t("Monthly Price Change (%)", "التغير الشهري (%)"), mom_val_str, mom_sub, mom_dot)
+    kpi(k4, t("Highest Price in Period", "أعلى سعر في الفترة"), f"{peak_price:.2f} {egp_u}", f"{peak_date_label} · " + t("Peak monthly observation", "أعلى قراءة شهرية"), ORANGE)
 
-
-# 4. Main Chart Section: Historical monthly prices
+horizon_labels = {"Full history": t("Full history", "كامل التاريخ"), "5 years": t("5 years", "5 سنوات"), "1 year": t("1 year", "سنة واحدة")}
 with card("pe_chart"):
     ch_l, ch_r = st.columns([3.2, 1.6], vertical_alignment="center")
     with ch_l:
         series_label = (
-            selected_commodity
+            sel_disp
             if len(selected_series) == 1
-            else f"{selected_commodity} + {len(selected_series) - 1} comparison(s)"
+            else t(f"{sel_disp} + {len(selected_series) - 1} comparison(s)", f"{sel_disp} + {len(selected_series) - 1} سلع للمقارنة")
         )
         card_header(
-            "Historical monthly prices",
-            f"{series_label} · {start_date.strftime('%b %Y')} – {end_date.strftime('%b %Y')}",
+            t("Historical monthly prices", "الأسعار الشهرية التاريخية"),
+            f"{series_label} · {fmt_month(start_date, short=True)} – {fmt_month(end_date, short=True)}",
         )
     with ch_r:
         st.segmented_control(
-            "Time window",
+            t("Time window", "النطاق الزمني"),
             options=["Full history", "5 years", "1 year"],
+            format_func=lambda opt: horizon_labels.get(opt, opt),
             selection_mode="single",
             key="pe_horizon",
             on_change=_apply_horizon,
@@ -445,29 +404,29 @@ with card("pe_chart"):
             width="stretch",
         )
 
-    st.caption("Hover for monthly details · Drag to zoom")
+    st.caption(t("Hover for monthly details · Drag to zoom", "مرر المؤشر لعرض التفاصيل · اسحب للتكبير"))
     if chart_df.empty:
-        st.info("No price observations found in the selected date range.")
+        st.info(t("No price observations found in the selected date range.", "لا توجد بيانات أسعار في الفترة المحددة."))
     else:
-        st.plotly_chart(
-            render_price_chart(chart_df, selected_series),
-            width="stretch",
-            config={"displayModeBar": False},
-        )
+        st.plotly_chart(render_price_chart(chart_df, selected_series, item_ar_map), width="stretch", config={"displayModeBar": False})
 
-    with st.expander("View chart data as a table"):
-        table_df = chart_df[
-            ["date", "filter_en", "category_en", "price", "mom_pct", "usd_sell_end"]
-        ].copy()
+    with st.expander(t("View chart data as a table", "عرض بيانات الرسم كجدول")):
+        table_df = chart_df[["date", "filter_en", "category_en", "price", "mom_pct", "usd_sell_end"]].copy()
         table_df["date"] = table_df["date"].dt.strftime("%Y-%m")
+        if ar:
+            table_df["filter_en"] = table_df["filter_en"].map(lambda x: item_label(x, item_ar_map))
+            table_df["category_en"] = table_df["category_en"].map(cat_label)
+        p_col = t("Price (EGP)", "السعر (جنيه)")
+        m_col = t("MoM Change (%)", "التغير الشهري (%)")
+        u_col = t("USD/EGP Sell End", "سعر الدولار (إغلاق)")
         table_df = table_df.rename(
             columns={
-                "date": "Month",
-                "filter_en": "Commodity",
-                "category_en": "Category",
-                "price": "Price (EGP)",
-                "mom_pct": "MoM Change (%)",
-                "usd_sell_end": "USD/EGP Sell End",
+                "date": t("Month", "الشهر"),
+                "filter_en": t("Commodity", "السلعة"),
+                "category_en": t("Category", "الفئة"),
+                "price": p_col,
+                "mom_pct": m_col,
+                "usd_sell_end": u_col,
             }
         )
         st.dataframe(
@@ -475,59 +434,67 @@ with card("pe_chart"):
             hide_index=True,
             width="stretch",
             column_config={
-                "Price (EGP)": st.column_config.NumberColumn("Price (EGP)", format="%.2f"),
-                "MoM Change (%)": st.column_config.NumberColumn("MoM Change (%)", format="%+.1f%%"),
-                "USD/EGP Sell End": st.column_config.NumberColumn("USD/EGP Sell End", format="%.2f"),
+                p_col: st.column_config.NumberColumn(p_col, format="%.2f"),
+                m_col: st.column_config.NumberColumn(m_col, format="%+.1f%%"),
+                u_col: st.column_config.NumberColumn(u_col, format="%.2f"),
             },
         )
 
     n_months_in_range = int(primary_df["date"].nunique())
     ft_l, ft_r = st.columns([4, 1])
     with ft_l:
-        st.caption("Monthly observations in EGP from CAPMAS master dataset.")
+        st.caption(t("Monthly observations in EGP from official CAPMAS & model-continued records.", "قراءات شهرية بالجنيه المصري من بيانات CAPMAS والتكملة الشهرية."))
     with ft_r:
-        st.caption(f"{n_months_in_range} months")
+        st.caption(t(f"{n_months_in_range} months", f"{n_months_in_range} شهراً"))
 
-
-
-# 6. Section: Economic context & event notes
 with card("pe_context"):
     card_header(
-        "Economic context & event notes",
-        "Observed CBE macroeconomic highlights within the selected date range.",
-        badge="CBE MACRO INDICATORS",
+        t("Economic context & event notes", "السياق الاقتصادي وأبرز التحولات"),
+        t("Observed CBE macroeconomic highlights within the selected date range.", "أبرز التحولات المسجلة في مؤشرات البنك المركزي خلال الفترة المختارة."),
+        badge=t("CBE MACRO INDICATORS", "مؤشرات البنك المركزي"),
         badge_variant="lime",
     )
 
     highlights = get_macro_highlights(df, start_date, end_date)
     if not highlights:
-        st.info("No macroeconomic observations found for the selected date range.")
+        st.info(t("No macroeconomic observations found for the selected date range.", "لا توجد ملاحظات اقتصادية في هذه الفترة."))
     else:
         ec_cols = st.columns(len(highlights), gap="medium")
         accents = [ORANGE, INK]
         for idx, (col, note) in enumerate(zip(ec_cols, highlights), start=1):
             with col:
                 insight_card(
-                    meta=f"0{idx} · {note['date_label']} · Observed CBE data",
+                    meta=f"0{idx} · {note['date_label']} · " + t("Observed CBE data", "بيانات البنك المركزي"),
                     title=note["title"],
                     body=note["detail"],
                     accent=accents[(idx - 1) % len(accents)],
                 )
 
     st.caption(
-        "Highlights above summarize observed CBE exchange rate, inflation, and policy-rate movements "
-        "in the selected period rather than curated news events."
+        t(
+            "Highlights above summarize observed CBE exchange rate, inflation, and policy-rate movements in the selected period rather than curated news events.",
+            "الملخصات أعلاه تعكس أكبر التحركات الفعلية في سعر الصرف والتضخم وأسعار الفائدة خلال الفترة المحددة.",
+        )
     )
 
-# 7. Methodology & data notes expander
-with st.expander("Methodology & Data Notes"):
-    st.markdown(
-        f"""
-        - **Data Sources:** Official monthly CAPMAS retail food prices merged with Central Bank of Egypt (CBE) macroeconomic indicators (USD/EGP exchange rate, headline inflation, and CBE lending rates) across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}).
-        - **Monthly Price Change (%):** Computed per commodity as `(Current Price − Previous Price) / Previous Price × 100` for the latest observation in the selected period.
-        - **Compare Commodities:** Allows overlaying up to 5 commodity price trajectories in EGP over the active date range.
-        - **Data Limitations:** Prices represent national monthly CAPMAS averages in EGP without separate per-unit packaging weights (such as kg or liter), and economic highlights summarize observed CBE macroeconomic shifts rather than an external news feed.
-        """
-    )
+with st.expander(t("Methodology & Data Notes", "منهجية التحليل وملاحظات البيانات")):
+    if ar:
+        st.markdown(
+            f"""
+            - **مصادر البيانات:** أسعار التجزئة الشهرية من CAPMAS مدمجة مع مؤشرات البنك المركزي المصري (سعر صرف الدولار، التضخم العام، وأسعار الفائدة) عبر **{df['filter_id'].nunique()} سلعة** و**{len(all_dates)} شهراً** ({fmt_month(earliest_date)} – {fmt_month(latest_date)}).
+            - **التغير الشهري (%):** يُحسب لكل سلعة بالمعادلة `(السعر الحالي − السعر السابق) / السعر السابق × 100` لأحدث قراءة في الفترة المختارة.
+            - **مقارنة السلع:** تتيح عرض حتى 5 سلاسل سعرية معاً بالجنيه المصري خلال نفس الفترة الزمنية.
+            - **حدود البيانات:** تعكس الأسعار متوسطات قومية بدون عمود وزن موحد (كيلو/لتر)، كما تعتمد بطاقات السياق الاقتصادي على القراءات الرقمية للبنك المركزي.
+            """
+        )
+    else:
+        st.markdown(
+            f"""
+            - **Data Sources:** Official monthly CAPMAS retail food prices merged with Central Bank of Egypt (CBE) macroeconomic indicators (USD/EGP exchange rate, headline inflation, and CBE lending rates) across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}).
+            - **Monthly Price Change (%):** Computed per commodity as `(Current Price − Previous Price) / Previous Price × 100` for the latest observation in the selected period.
+            - **Compare Commodities:** Allows overlaying up to 5 commodity price trajectories in EGP over the active date range.
+            - **Data Limitations:** Prices represent national monthly CAPMAS averages in EGP without separate per-unit packaging weights (such as kg or liter), and economic highlights summarize observed CBE macroeconomic shifts rather than an external news feed.
+            """
+        )
 
-footer()
+footer(t("FoodWise Egypt • Food Price Intelligence Platform", "FoodWise مصر • منصة ذكاء أسعار الغذاء"))
