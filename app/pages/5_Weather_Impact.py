@@ -257,8 +257,8 @@ if raw_master.empty or raw_weather.empty:
         "Explore regional weather patterns and their relationship with food prices.",
     )
     st.warning(
-        "Required datasets (`master_food_dataset.csv` and `weather_regions_monthly.csv`) were not found. "
-        "Please run `python scripts/build_dataset.py` first."
+        "Required market and regional climate datasets are currently unavailable. "
+        "Please ensure the data preparation pipeline has completed."
     )
     st.stop()
 
@@ -357,9 +357,9 @@ page_header(
 
 # 2. Data Source Notice
 st.info(
-    f"Connected to regional Open-Meteo records (`weather_regions_monthly.csv`: 4 Egyptian regions, "
-    f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}) joined by `year` and `month` "
-    "to national CAPMAS commodity prices (`master_food_dataset.csv`).",
+    f"Connected to regional Open-Meteo climate records (4 strategic Egyptian regions, "
+    f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}) aligned by month "
+    "with national CAPMAS commodity prices.",
     icon=":material/info:",
 )
 
@@ -402,7 +402,7 @@ with card("wi_filters"):
     with c_l:
         st.caption("Region filters weather only. The selected commodity uses the same national CAPMAS price series in every region.")
     with c_r:
-        st.caption("Join: year + month")
+        st.caption("Aligned by month")
 
 selected_region_label = REGION_LABELS.get(selected_region, selected_region)
 
@@ -448,21 +448,21 @@ kpi(
     k1,
     "Average Temperature",
     f"{avg_temp:.1f} °C",
-    "Selected-period mean · Regional temp_mean",
+    "Selected-period mean · Regional temperature",
     ORANGE,
 )
 kpi(
     k2,
     "Total Precipitation",
     f"{total_precip:.1f} mm",
-    "Selected-period total · Regional precip_sum",
+    "Selected-period total · Regional rainfall",
     INK,
 )
 kpi(
     k3,
     "Heatwave Days",
     f"{total_heatwave} days",
-    "Selected-period total · Regional heatwave_days",
+    "Selected-period total · Days ≥ 35°C",
     ORANGE if total_heatwave > 0 else LIME,
 )
 kpi(
@@ -539,7 +539,7 @@ with mid_r:
             config={"displayModeBar": False},
         )
         st.caption(
-            "Regional source: Open-Meteo (`weather_regions_monthly.csv`). "
+            "Regional source: Open-Meteo historical & daily climate records. "
             "Temperature and precipitation use separate axes."
         )
 
@@ -675,12 +675,12 @@ with st.expander("View matched regional weather & master price data"):
     )
     st.dataframe(disp, hide_index=True, width="stretch")
 
-with st.expander("Regional data & calculation notes — Join keys, aggregation & limitations"):
+with st.expander("Methodology & Regional Data Notes"):
     st.markdown(
         f"""
-        - **Weather Source (`data/processed/weather_regions_monthly.csv`)**: Monthly Open-Meteo climate aggregates (`temp_mean`, `temp_max`, `temp_min`, `precip_sum`, `humidity_mean`, `heatwave_days`, `cold_days`) for 4 regions: `Greater_Cairo`, `West_Delta_Beheira`, `East_Delta_Sharqia`, and `Upper_Egypt_Minya` (**{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}**).
-        - **Price Join (`data/processed/master_food_dataset.csv`)**: Joined on `year` and `month` to national CAPMAS retail commodity prices (`price`).
-        - **Limitations**: CAPMAS prices in `master_food_dataset.csv` are national monthly averages rather than governorate-level prices; therefore changing `Region` updates regional climate metrics and charts while the commodity price series remains national. Scatter correlations are exploratory and do not isolate weather effects from seasonality or macro shocks.
+        - **Regional Climate Coverage:** Monthly Open-Meteo climate aggregates (mean, maximum, and minimum temperature, total precipitation, mean relative humidity, heatwave days ≥ 35°C, and cold days ≤ 7°C) across 4 strategic Egyptian regions — **Greater Cairo**, **West Delta (Beheira)**, **East Delta (Sharqia)**, and **Upper Egypt (Minya)** (**{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}**).
+        - **Price Alignment:** Monthly regional climate indicators are aligned chronologically by calendar month with national CAPMAS retail commodity prices.
+        - **Limitations:** CAPMAS commodity prices represent national monthly averages across Egypt rather than governorate-level retail quotes; therefore changing the selected region updates regional climate charts while the commodity price series remains national. Scatter correlations are exploratory and do not isolate weather effects from seasonality or macroeconomic shocks.
         """
     )
 

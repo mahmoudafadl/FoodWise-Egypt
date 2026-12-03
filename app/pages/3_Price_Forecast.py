@@ -182,7 +182,7 @@ if raw_df.empty:
         "Price <span>Forecast</span>",
         "Forecast next-month food prices and understand the main drivers.",
     )
-    st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
+    st.warning("Market dataset is currently unavailable. Please ensure the data pipeline has completed.")
     st.stop()
 
 summary = load_risk_summary()
@@ -249,14 +249,13 @@ page_header(
 if has_forecast:
     st.info(
         f"**Forecast for {forecast_label}**, based on official CAPMAS history (through Jun 2026) "
-        f"and macro-aligned model continuation up to **{latest_date.strftime('%B %Y')}**. "
-        "Forecasts are precomputed (`src/train_risk.py`) and read from `models/risk_summary.csv`.",
+        f"and macro-aligned model continuation up to **{latest_date.strftime('%B %Y')}** "
+        "from the automated monthly forecasting pipeline.",
         icon=":material/info:",
     )
 else:
     st.warning(
-        "**Forecast files not found.** Run `python -m src.train_risk` to create `models/risk_summary.csv`. "
-        "Historical prices are still shown below.",
+        "**Forecasts are currently unavailable.** Historical prices are still shown below.",
         icon=":material/warning:",
     )
 
@@ -266,20 +265,19 @@ fallback_temp = float(raw_df.sort_values("date")["cairo_temp_mean"].iloc[-1])
 live_usd, usd_src = live_api.get_current_usd(fallback_usd)
 live_wx, wx_src = live_api.get_region_forecast(30.0444, 31.2357, fallback_temp)
 
-with st.expander("Live API & Daily Collection Pipeline (toward next month's forecast)", expanded=False):
+with st.expander("Live API & Daily Collection Status (toward next month's forecast)", expanded=False):
     lc1, lc2, lc3 = st.columns(3)
     lc1.metric("Live USD/EGP", f"{live_usd:.2f} EGP", usd_src, delta_color="off")
     lc2.metric("Cairo 14-Day Max Temp", f"{live_wx:.1f} °C", wx_src, delta_color="off")
     lc3.metric(
-        "Stored Daily Logs (`data/live/`)",
+        "Daily Live Observations Collected",
         f"{live_status['usd_days']} USD · {live_status['weather_days']} Weather days",
         f"Latest: {live_status['weather_latest_date'] or 'Not collected yet'}",
         delta_color="off",
     )
     st.caption(
-        "Daily collector (`scripts/collect_daily_live.py`) stores daily USD/EGP and 4-region weather; "
-        "at month-end `scripts/run_monthly_pipeline.py` aggregates them, updates `master_food_dataset.csv`, "
-        "runs `src/features.py` -> model -> `src/train_risk.py`, and refreshes this dashboard."
+        "Our automated daily pipeline captures live USD/EGP exchange rates and 4-region agricultural weather, "
+        "aggregates them at month-end, and refreshes next-month forecasts and risk levels."
     )
 
 # 3. Filter bar (the target month is fixed: the month after the last official data)
@@ -320,7 +318,7 @@ with card("pf_outlook"):
             ORANGE if fc["direction"] == "Up" else (LIME if fc["direction"] == "Down" else INK_2))
         kpi(k4, "Price Surge Risk", level, level_note, LIME if level == "Low" else ORANGE)
     else:
-        kpi(k2, "Forecasted Price (EGP)", "Unavailable", f"{forecast_label} · Pending risk_summary.csv", INK_2)
+        kpi(k2, "Forecasted Price (EGP)", "Unavailable", f"{forecast_label} · Pending monthly forecast run", INK_2)
         kpi(k3, "Predicted Monthly Change (MoM %)", "Unavailable", "Model outputs not found", INK_2)
         kpi(k4, "Price Surge Risk", "Unavailable", "Model outputs not found", INK_2)
 
@@ -404,18 +402,18 @@ with card("pf_drivers"):
             "it does not prove why prices will really move."
         )
     else:
-        st.info("Driver explanations need `models/risk_summary.csv` (`python -m src.train_risk`).", icon=":material/info:")
+        st.info("Driver explanations will appear once the monthly forecasting pipeline runs.", icon=":material/info:")
 
-# 7. Methodology
-with st.expander("Forecast methodology and data flow"):
+# 7. Methodology & notes
+with st.expander("Methodology & Forecasting Notes"):
     st.markdown(
         f"""
-        - **Forecast target:** {forecast_label}, one month after the last official CAPMAS data ({latest_date.strftime('%B %Y')}).
-        - **Stored results:** `models/risk_summary.csv` (forecast, range, direction, risk, drivers) and `models/alerts.csv` (history for the backtest). Both are rebuilt with `python -m src.train_risk` when new data arrives; the page itself never loads the model.
-        - **Direction:** Up or Down when the forecast is at least 1 percentage point, otherwise Stable.
-        - **Risk level:** based on the size of the forecast, with separate cutoffs for Vegetables & Fruits and other items.
-        - **Range:** the 10th to 90th percentile of past out-of-sample errors, separately for vegetables and other items.
-        - **Drivers:** SHAP values summed into six groups (seasonality, recent price trend, item identity, weather, inflation, exchange rate).
+        - **Forecast Target:** {forecast_label}, one month ahead of the latest market baseline ({latest_date.strftime('%B %Y')}).
+        - **Automated Monthly Pipeline:** Forecasts, likely error ranges, risk levels, historical out-of-sample backtests, and driver explanations are refreshed automatically each month as new market, macro, and climate data arrive.
+        - **Direction Classification:** Marked *Up* or *Down* when the predicted change is at least ±1 percentage point; otherwise *Stable*.
+        - **Risk Level:** Ranks the predicted price increase against historical out-of-sample forecasts (**top 10% = High**, **next 20% = Medium**), calibrated separately for *Vegetables & Fruits* and other commodities.
+        - **Likely Range (80% Interval):** Derived from the 10th to 90th percentiles of historical out-of-sample forecast errors, separately for *Vegetables & Fruits* and other items.
+        - **Forecast Drivers (SHAP XAI):** Explains how much each of six readable driver groups (*Seasonality*, *Recent price trend*, *Item identity*, *Weather*, *Inflation*, and *Exchange rate*) contributed to the model's prediction.
         """
     )
 

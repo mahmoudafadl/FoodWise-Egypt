@@ -125,8 +125,7 @@ df = load_master_data()
 
 if df.empty:
     st.warning(
-        "Processed dataset not found yet. "
-        "Run `python scripts/build_dataset.py` first."
+        "Market dataset is not available yet. Please run the data preparation pipeline first."
     )
 else:
     df = df.sort_values("date")

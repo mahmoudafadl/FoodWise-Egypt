@@ -135,7 +135,7 @@ if alerts.empty or summary.empty:
         "Alerts & <span>Risk</span>",
         "Monitor unusual price movements and food market risk.",
     )
-    st.warning("Risk files not found. Run `python -m src.train_risk` to create `models/alerts.csv` and `models/risk_summary.csv`.")
+    st.warning("Risk & alert forecasts are currently unavailable. Please ensure the monthly risk pipeline has completed.")
     st.stop()
 
 all_dates = [pd.Timestamp(d) for d in sorted(alerts["date"].unique())]
@@ -394,16 +394,15 @@ with st.expander("How reliable are the risk levels?"):
         )
         st.caption("Surges are rare outside Vegetables & Fruits, and most of those happened in 2023-2024, so the levels for other items are less certain.")
     else:
-        st.info("Validation numbers are not available (`models/risk_config.json`).")
+        st.info("Validation summary is currently unavailable.")
 
-with st.expander("How the alerts are built"):
+with st.expander("Methodology & Alert Rules"):
     st.markdown(
         """
-        - **Source:** `models/alerts.csv` (history + live forecast), `models/risk_summary.csv` and `models/risk_config.json`, created by `python -m src.train_risk`.
-        - **Risk level:** the model's forecast for next month, ranked against past out-of-sample forecasts (top 10% = High, next 20% = Medium), separately for Vegetables & Fruits and other items.
-        - **Unusual change:** this month's price change is at least 2 standard deviations away from the item's previous 12 months (standard deviation is never below 1 point).
-        - **Strange pattern:** the Isolation Forest flags the recent combination of change, Z-score and volatility. It is a secondary signal.
-        - **New data:** when a new month arrives, rebuild the files with `python -m src.train_risk`.
+        - **Automated Risk Pipeline:** Combines historical out-of-sample backtests with the latest live next-month forecast, updated automatically every month when new market data arrive.
+        - **Risk Level:** Ranks each commodity's predicted next-month price increase against past out-of-sample forecasts (**top 10% = High risk**, **next 20% = Medium risk**), using separate cutoffs for *Vegetables & Fruits* and other food groups.
+        - **Unusual Change (|Z-score| ≥ 2):** Flags when a commodity's monthly price change deviates by at least 2 standard deviations from its previous 12-month average (with a 1-percentage-point floor on standard deviation to avoid false alarms on stable items).
+        - **Strange Pattern (Isolation Forest):** Secondary multivariate anomaly signal flagging unusual combinations of recent price change, Z-score, and 6-month volatility (top 5% threshold).
         """
     )
 

@@ -284,7 +284,7 @@ if raw_df.empty:
         "Economic <span>Impact</span>",
         "Understand how macroeconomic conditions relate to food prices.",
     )
-    st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
+    st.warning("Market dataset is currently unavailable. Please ensure the data pipeline has completed.")
     st.stop()
 
 df = prepare_economic_data(raw_df)
@@ -387,10 +387,10 @@ page_header(
 
 # 2. Data & Relationship Notice
 st.info(
-    f"Connected to real CAPMAS & CBE historical data ({df['filter_id'].nunique()} commodities, "
+    f"Connected to official CAPMAS & CBE historical data ({df['filter_id'].nunique()} commodities, "
     f"{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}). "
-    "All correlations and lag statistics are computed directly from the observed monthly series in "
-    "`master_food_dataset.csv`; exploratory correlations are descriptive and do not imply causation.",
+    "All correlations and lag statistics are computed directly from the observed monthly series; "
+    "exploratory correlations are descriptive and do not imply causation.",
     icon=":material/info:",
 )
 
@@ -667,13 +667,13 @@ with st.expander("View filtered monthly observations & all dataset fields"):
     obs_disp["date"] = obs_disp["date"].dt.strftime("%Y-%m")
     st.dataframe(obs_disp, hide_index=True, width="stretch")
 
-with st.expander("About this analysis — Definitions, lag matching & source fields"):
+with st.expander("Methodology & Data Notes"):
     st.markdown(
         f"""
-        - **Source Dataset (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS food prices (`price`) harmonized with Central Bank of Egypt (CBE) exchange rates (`usd_buy_mean`, `usd_sell_mean`, `usd_sell_end`, `usd_volatility`, `usd_mom_pct`), inflation series (`headline_inflation_mom`, `core_inflation_mom`, `regulated_inflation_mom`, `veg_fruit_inflation_mom`), and policy corridor rates (`cbe_deposit_rate`, `cbe_lending_rate`) from **{earliest_date.strftime('%B %Y')} – {latest_date.strftime('%B %Y')}**.
-        - **Same-Month Level Correlations (`Relationships at a glance` & `Correlation heatmap`)**: Computed via Pearson `r` on same-month values within the active `[Date range (from), Date range (to)]` window.
-        - **Lag Analysis (`0–6 months`)**: Shifts the selected economic indicator back by `k` months across the commodity's full history before slicing to the active window, then correlates `indicator_{{t-k}}` with `food_price_mom_pct_t`.
-        - **Limitations**: Correlations are exploratory and unadjusted for trend/seasonality; no econometric causality model or statistical p-value filter is applied.
+        - **Data Sources:** Official monthly CAPMAS food prices harmonized with Central Bank of Egypt (CBE) macroeconomic indicators — USD/EGP exchange rates (buy/sell mean, month-end close, volatility, and monthly % change), monthly inflation rates (headline, core, regulated items, and fruits & vegetables), and CBE overnight deposit & lending rates — from **{earliest_date.strftime('%B %Y')} – {latest_date.strftime('%B %Y')}**.
+        - **Same-Month Level Correlations:** Measured using Pearson correlation (`r`) on same-month levels within the selected date window.
+        - **Lag Analysis (0–6 Months):** Shifts the selected macroeconomic indicator earlier by `k` months across the commodity's full history before slicing to the selected window, then correlates the lagged indicator with the commodity's monthly price change (%) at month `t`.
+        - **Limitations:** Correlations are exploratory and unadjusted for shared trends or seasonality; no econometric causality model or statistical significance filter is implied.
         """
     )
 

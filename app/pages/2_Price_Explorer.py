@@ -153,7 +153,7 @@ if raw_df.empty:
         "Price <span>Explorer</span>",
         "Explore historical prices across Egyptian food commodities.",
     )
-    st.warning("Dataset not loaded. Please run `python scripts/build_dataset.py` first.")
+    st.warning("Market dataset is currently unavailable. Please ensure the data pipeline has completed.")
     st.stop()
 
 df = prepare_explorer_data(raw_df)
@@ -267,8 +267,8 @@ page_header(
 st.info(
     f"Connected to the CAPMAS & CBE historical dataset ({df['filter_id'].nunique()} commodities, "
     f"{earliest_date.strftime('%B %Y')} – {latest_date.strftime('%B %Y')}). "
-    "Prices are in EGP (the dataset does not include a separate unit column such as kg/liter, "
-    "and Economic context highlights are derived from CBE macro columns rather than an external news/event log).",
+    "Prices are reported as national CAPMAS averages in EGP, and economic highlights reflect "
+    "observed Central Bank of Egypt (CBE) macroeconomic shifts.",
     icon=":material/info:",
 )
 
@@ -494,8 +494,7 @@ with card("pe_chart"):
 with card("pe_context"):
     card_header(
         "Economic context & event notes",
-        "Observed CBE macroeconomic highlights within the selected date range "
-        "(derived from dataset indicators; no external event-log column is present).",
+        "Observed CBE macroeconomic highlights within the selected date range.",
         badge="CBE MACRO INDICATORS",
         badge_variant="lime",
     )
@@ -520,14 +519,14 @@ with card("pe_context"):
         "in the selected period rather than curated news events."
     )
 
-# 7. Methodology & dataset fields expander
-with st.expander("About the data & calculations — Dataset fields & methodology"):
+# 7. Methodology & data notes expander
+with st.expander("Methodology & Data Notes"):
     st.markdown(
         f"""
-        - **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`filter_id`, `filter_en`, `category_en`, `date`, `price`) merged with CBE indicators (`usd_sell_end`, `usd_mom_pct`, `headline_inflation_mom`, `cbe_lending_rate`) across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}).
-        - **Monthly Price Change (%)**: Computed per commodity as `(price_t - price_{{t-1}}) / price_{{t-1}} * 100` for the latest observation in the selected range.
-        - **Compare Commodities**: Allows overlaying up to 5 total series (`selected commodity` + up to 4 additional commodities) in EGP over the active date range.
-        - **Missing Dataset Fields**: `master_food_dataset.csv` does not contain a unit column (e.g., `kg` or `liter`) or a historical event-annotation column; therefore prices are labeled in `EGP` and economic context cards report observed CBE macro shifts directly from the CSV.
+        - **Data Sources:** Official monthly CAPMAS retail food prices merged with Central Bank of Egypt (CBE) macroeconomic indicators (USD/EGP exchange rate, headline inflation, and CBE lending rates) across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}).
+        - **Monthly Price Change (%):** Computed per commodity as `(Current Price − Previous Price) / Previous Price × 100` for the latest observation in the selected period.
+        - **Compare Commodities:** Allows overlaying up to 5 commodity price trajectories in EGP over the active date range.
+        - **Data Limitations:** Prices represent national monthly CAPMAS averages in EGP without separate per-unit packaging weights (such as kg or liter), and economic highlights summarize observed CBE macroeconomic shifts rather than an external news feed.
         """
     )
 
