@@ -471,9 +471,17 @@ def _get_caller_filename() -> str:
     return ""
 
 
+def _on_lang_change() -> None:
+    chosen = st.session_state.get("_fw_lang_ctrl")
+    if chosen in LANG_OPTIONS:
+        st.session_state["fw_lang"] = chosen
+    else:
+        st.session_state["_fw_lang_ctrl"] = st.session_state.get("fw_lang", "EN")
+
+
 def render_sidebar():
     current_file = _get_caller_filename()
-    get_lang()
+    cur_lang = get_lang()
     ar = is_ar()
 
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
@@ -489,20 +497,18 @@ def render_sidebar():
             unsafe_allow_html=True,
         )
 
-        # Language Switcher (EN / العربية)
+        # Language Switcher (EN / العربية) - widget key kept separate from persistent fw_lang
+        st.session_state["_fw_lang_ctrl"] = cur_lang
         st.segmented_control(
             "Language",
             options=LANG_OPTIONS,
             format_func=lambda opt: LANG_LABELS.get(opt, opt),
             selection_mode="single",
-            key="fw_lang",
+            key="_fw_lang_ctrl",
+            on_change=_on_lang_change,
             label_visibility="collapsed",
             width="stretch",
         )
-        # Guard against Streamlit segmented_control returning None when clicked twice
-        if st.session_state.get("fw_lang") not in LANG_OPTIONS:
-            st.session_state["fw_lang"] = "EN"
-            st.rerun()
 
         # Navigation
         for idx, (path, label_en, label_ar, icon) in enumerate(NAV_ITEMS):
