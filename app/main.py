@@ -1,7 +1,15 @@
+from pathlib import Path
+import sys
+
 import streamlit as st
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from i18n import fmt_month, is_ar, t
 from sidebar import render_sidebar
+from src import live_api
 from theme import (
     INK,
     INK_2,
@@ -205,11 +213,28 @@ else:
         t("Most recent record", "أحدث سجل متاح"),
         INK_2,
     )
+    cbe_usd = float(latest_row["usd_sell_end"])
+    live_status = live_api.get_live_collection_status()
+    fallback_usd = float(live_status["usd_latest_rate"]) if live_status.get("usd_latest_rate") else cbe_usd
+    fallback_dt = live_status.get("usd_latest_date") or fmt_month(df["date"].max(), short=True)
+    live_usd, usd_src = live_api.get_current_usd(fallback_usd)
+
+    usd_sub = (
+        t(
+            f"Live today · {fmt_month(df['date'].max(), short=True)} CBE close: {cbe_usd:.2f}",
+            f"تحديث اليوم لايف · إغلاق {fmt_month(df['date'].max())}: {cbe_usd:.2f}",
+        )
+        if usd_src == "Live API"
+        else t(
+            f"Latest log ({fallback_dt}) · {fmt_month(df['date'].max(), short=True)}: {cbe_usd:.2f}",
+            f"أحدث سجل ({fallback_dt}) · إغلاق {fmt_month(df['date'].max())}: {cbe_usd:.2f}",
+        )
+    )
     kpi(
         c4,
-        t("Latest USD/EGP (CBE)", "أحدث سعر للدولار (المركزي)"),
-        t(f"{latest_row['usd_sell_end']:.2f} EGP", f"{latest_row['usd_sell_end']:.2f} جنيه"),
-        t("Central Bank of Egypt", "البنك المركزي المصري"),
+        t("Live USD/EGP Rate", "سعر الدولار اليوم"),
+        t(f"{live_usd:.2f} EGP", f"{live_usd:.2f} جنيه"),
+        usd_sub,
         ORANGE,
     )
 
