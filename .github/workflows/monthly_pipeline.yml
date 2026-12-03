@@ -1,0 +1,53 @@
+name: Run Monthly Forecast Pipeline
+
+on:
+  schedule:
+    - cron: "0 2 1 * *" # 1st of every month at 02:00 UTC (closes the completed previous month)
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Target month to close (YYYY-MM). Leave empty to close the previous calendar month."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  monthly-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install project dependencies
+        run: pip install -r requirements.txt
+
+      - name: Backfill recent daily weather and run monthly pipeline
+        env:
+          INPUT_MONTH: ${{ github.event.inputs.month }}
+        run: |
+          python scripts/collect_daily_live.py --lookback-days 35
+          if [ -n "$INPUT_MONTH" ]; then
+            python scripts/run_monthly_pipeline.py --month "$INPUT_MONTH"
+          else
+            TARGET_MONTH=$(python -c "import datetime; today=datetime.date.today().replace(day=1); prev=today - datetime.timedelta(days=1); print(prev.strftime('%Y-%m'))")
+            python scripts/run_monthly_pipeline.py --month "$TARGET_MONTH"
+          fi
+
+      - name: Commit updated dataset, forecast, and risk files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/live/ data/processed/ models/
+          if git diff --cached --quiet; then
+            echo "No monthly updates to commit."
+          else
+            git commit -m "chore(pipeline): monthly aggregation, forecast, and risk update"
+            git push
+          fi

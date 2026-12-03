@@ -17,6 +17,7 @@ for p in (str(APP_DIR), str(ROOT_DIR)):
         sys.path.insert(0, p)
 
 from sidebar import render_sidebar
+from src import live_api
 from theme import (
     INK,
     INK_2,
@@ -244,11 +245,12 @@ page_header(
     export_filename=export_name,
 )
 
-# 2. Status banner
+# 2. Status banner + Live API collector feed
 if has_forecast:
     st.info(
-        f"**Forecast for {forecast_label}**, based on official CAPMAS data up to {latest_date.strftime('%B %Y')}. "
-        "Forecasts are precomputed for all items (`src/train_risk.py`) and read from `models/risk_summary.csv`.",
+        f"**Forecast for {forecast_label}**, based on official CAPMAS history (through Jun 2026) "
+        f"and macro-aligned model continuation up to **{latest_date.strftime('%B %Y')}**. "
+        "Forecasts are precomputed (`src/train_risk.py`) and read from `models/risk_summary.csv`.",
         icon=":material/info:",
     )
 else:
@@ -256,6 +258,28 @@ else:
         "**Forecast files not found.** Run `python -m src.train_risk` to create `models/risk_summary.csv`. "
         "Historical prices are still shown below.",
         icon=":material/warning:",
+    )
+
+live_status = live_api.get_live_collection_status()
+fallback_usd = float(raw_df.sort_values("date")["usd_sell_end"].iloc[-1])
+fallback_temp = float(raw_df.sort_values("date")["cairo_temp_mean"].iloc[-1])
+live_usd, usd_src = live_api.get_current_usd(fallback_usd)
+live_wx, wx_src = live_api.get_region_forecast(30.0444, 31.2357, fallback_temp)
+
+with st.expander("Live API & Daily Collection Pipeline (toward next month's forecast)", expanded=False):
+    lc1, lc2, lc3 = st.columns(3)
+    lc1.metric("Live USD/EGP", f"{live_usd:.2f} EGP", usd_src, delta_color="off")
+    lc2.metric("Cairo 14-Day Max Temp", f"{live_wx:.1f} °C", wx_src, delta_color="off")
+    lc3.metric(
+        "Stored Daily Logs (`data/live/`)",
+        f"{live_status['usd_days']} USD · {live_status['weather_days']} Weather days",
+        f"Latest: {live_status['weather_latest_date'] or 'Not collected yet'}",
+        delta_color="off",
+    )
+    st.caption(
+        "Daily collector (`scripts/collect_daily_live.py`) stores daily USD/EGP and 4-region weather; "
+        "at month-end `scripts/run_monthly_pipeline.py` aggregates them, updates `master_food_dataset.csv`, "
+        "runs `src/features.py` -> model -> `src/train_risk.py`, and refreshes this dashboard."
     )
 
 # 3. Filter bar (the target month is fixed: the month after the last official data)
@@ -284,7 +308,7 @@ with card("pf_outlook"):
     )
 
     k1, k2, k3, k4 = st.columns(4, gap="medium")
-    kpi(k1, "Current Price (EGP)", f"{current_price:.2f} EGP", f"{latest_date.strftime('%b %Y')} · Latest official price", INK)
+    kpi(k1, "Current Price (EGP)", f"{current_price:.2f} EGP", f"{latest_date.strftime('%b %Y')} · Latest baseline price", INK)
     if has_forecast:
         level = fc["risk_level"]
         level_rate = config.get("risk_validation_test_periods", {}).get(level, {}).get("surge_rate")

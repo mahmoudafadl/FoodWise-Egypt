@@ -669,10 +669,10 @@ with st.expander("View filtered monthly observations & all dataset fields"):
 
 with st.expander("About this analysis — Definitions, lag matching & source fields"):
     st.markdown(
-        """
-        - **Source Dataset (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS food prices (`price`) harmonized with Central Bank of Egypt (CBE) exchange rates (`usd_buy_mean`, `usd_sell_mean`, `usd_sell_end`, `usd_volatility`, `usd_mom_pct`), inflation series (`headline_inflation_mom`, `core_inflation_mom`, `regulated_inflation_mom`, `veg_fruit_inflation_mom`), and policy corridor rates (`cbe_deposit_rate`, `cbe_lending_rate`) from **January 2015 – June 2026**.
+        f"""
+        - **Source Dataset (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS food prices (`price`) harmonized with Central Bank of Egypt (CBE) exchange rates (`usd_buy_mean`, `usd_sell_mean`, `usd_sell_end`, `usd_volatility`, `usd_mom_pct`), inflation series (`headline_inflation_mom`, `core_inflation_mom`, `regulated_inflation_mom`, `veg_fruit_inflation_mom`), and policy corridor rates (`cbe_deposit_rate`, `cbe_lending_rate`) from **{earliest_date.strftime('%B %Y')} – {latest_date.strftime('%B %Y')}**.
         - **Same-Month Level Correlations (`Relationships at a glance` & `Correlation heatmap`)**: Computed via Pearson `r` on same-month values within the active `[Date range (from), Date range (to)]` window.
-        - **Lag Analysis (`0–6 months`)**: Shifts the selected economic indicator back by `k` months across the commodity's full history before slicing to the active window, then correlates `indicator_{t-k}` with `food_price_mom_pct_t`.
+        - **Lag Analysis (`0–6 months`)**: Shifts the selected economic indicator back by `k` months across the commodity's full history before slicing to the active window, then correlates `indicator_{{t-k}}` with `food_price_mom_pct_t`.
         - **Limitations**: Correlations are exploratory and unadjusted for trend/seasonality; no econometric causality model or statistical p-value filter is applied.
         """
     )

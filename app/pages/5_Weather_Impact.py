@@ -677,8 +677,8 @@ with st.expander("View matched regional weather & master price data"):
 
 with st.expander("Regional data & calculation notes — Join keys, aggregation & limitations"):
     st.markdown(
-        """
-        - **Weather Source (`data/processed/weather_regions_monthly.csv`)**: Monthly Open-Meteo climate aggregates (`temp_mean`, `temp_max`, `temp_min`, `precip_sum`, `humidity_mean`, `heatwave_days`, `cold_days`) for 4 regions: `Greater_Cairo`, `West_Delta_Beheira`, `East_Delta_Sharqia`, and `Upper_Egypt_Minya` (**Jan 2015 – Jun 2026**).
+        f"""
+        - **Weather Source (`data/processed/weather_regions_monthly.csv`)**: Monthly Open-Meteo climate aggregates (`temp_mean`, `temp_max`, `temp_min`, `precip_sum`, `humidity_mean`, `heatwave_days`, `cold_days`) for 4 regions: `Greater_Cairo`, `West_Delta_Beheira`, `East_Delta_Sharqia`, and `Upper_Egypt_Minya` (**{earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}**).
         - **Price Join (`data/processed/master_food_dataset.csv`)**: Joined on `year` and `month` to national CAPMAS retail commodity prices (`price`).
         - **Limitations**: CAPMAS prices in `master_food_dataset.csv` are national monthly averages rather than governorate-level prices; therefore changing `Region` updates regional climate metrics and charts while the commodity price series remains national. Scatter correlations are exploratory and do not isolate weather effects from seasonality or macro shocks.
         """

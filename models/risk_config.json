@@ -1,6 +1,6 @@
 {
   "model": "LightGBM",
-  "last_data_month": "2026-06-01",
+  "last_data_month": "2026-11-01",
   "oof_range": [
     "2019-06-01",
     "2026-05-01"
@@ -100,5 +100,5 @@
       }
     }
   },
-  "created_with": "notebook 05"
+  "created_with": "src/train_risk.py"
 }

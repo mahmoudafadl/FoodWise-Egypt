@@ -523,9 +523,9 @@ with card("pe_context"):
 # 7. Methodology & dataset fields expander
 with st.expander("About the data & calculations — Dataset fields & methodology"):
     st.markdown(
-        """
-        - **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`filter_id`, `filter_en`, `category_en`, `date`, `price`) merged with CBE indicators (`usd_sell_end`, `usd_mom_pct`, `headline_inflation_mom`, `cbe_lending_rate`) across **57 commodities** and **138 months** (Jan 2015 – Jun 2026).
-        - **Monthly Price Change (%)**: Computed per commodity as `(price_t - price_{t-1}) / price_{t-1} * 100` for the latest observation in the selected range.
+        f"""
+        - **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`filter_id`, `filter_en`, `category_en`, `date`, `price`) merged with CBE indicators (`usd_sell_end`, `usd_mom_pct`, `headline_inflation_mom`, `cbe_lending_rate`) across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}).
+        - **Monthly Price Change (%)**: Computed per commodity as `(price_t - price_{{t-1}}) / price_{{t-1}} * 100` for the latest observation in the selected range.
         - **Compare Commodities**: Allows overlaying up to 5 total series (`selected commodity` + up to 4 additional commodities) in EGP over the active date range.
         - **Missing Dataset Fields**: `master_food_dataset.csv` does not contain a unit column (e.g., `kg` or `liter`) or a historical event-annotation column; therefore prices are labeled in `EGP` and economic context cards report observed CBE macro shifts directly from the CSV.
         """

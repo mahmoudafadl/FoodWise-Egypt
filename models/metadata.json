@@ -29,12 +29,12 @@
       "Down_Recall": 0.457
     },
     "XGBoost": {
-      "RMSE": 8.855,
-      "MAE": 4.296,
-      "MAPE": 4.117,
-      "DirAcc": 0.735,
-      "Up_Recall": 0.898,
-      "Down_Recall": 0.421
+      "RMSE": 8.851,
+      "MAE": 4.303,
+      "MAPE": 4.127,
+      "DirAcc": 0.728,
+      "Up_Recall": 0.885,
+      "Down_Recall": 0.433
     }
   },
   "holdout_metrics": {
@@ -47,12 +47,12 @@
       "Down_Recall": 0.384
     },
     "XGBoost": {
-      "RMSE": 8.136,
-      "MAE": 3.625,
-      "MAPE": 3.524,
-      "DirAcc": 0.704,
-      "Up_Recall": 0.847,
-      "Down_Recall": 0.415
+      "RMSE": 8.175,
+      "MAE": 3.645,
+      "MAPE": 3.547,
+      "DirAcc": 0.695,
+      "Up_Recall": 0.849,
+      "Down_Recall": 0.384
     }
   },
   "feature_groups": {

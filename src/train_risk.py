@@ -276,7 +276,7 @@ def run_all(root=None, save=True):
     master["date"] = pd.to_datetime(master["date"])
     master = master.sort_values(["filter_id", "date"]).reset_index(drop=True)
     oof = pd.read_csv(models / "oof_predictions.csv", parse_dates=["date"])
-    bundle = joblib.load(models / "best_forecast_model.joblib")
+    bundle = joblib.load(models / "foodwise_bundle.joblib")
     feature_groups = json.load(open(models / "metadata.json"))["feature_groups"]
     pred_col = "pred_" + bundle["best_model"]
 

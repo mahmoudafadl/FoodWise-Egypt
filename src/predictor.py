@@ -19,7 +19,7 @@ import joblib
 import pandas as pd
 
 MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
-BUNDLE_FILE = "best_forecast_model.joblib"
+BUNDLE_FILE = "foodwise_bundle.joblib"
 
 # The only model inputs a scenario may change (everything else comes from the item's own price history)
 SCENARIO_FEATURES = ["usd_mom_pct", "nat_agro_temp_mean", "nat_heatwave_days_avg", "nat_cold_days_avg"]

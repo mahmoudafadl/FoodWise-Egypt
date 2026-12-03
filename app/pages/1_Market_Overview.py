@@ -562,9 +562,9 @@ with right_col:
 # 7. Methodology & dataset fields
 with st.expander("How these metrics are calculated — Methodology & dataset fields"):
     st.markdown(
-        """
-- **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`price`, `filter_id`, `filter_en`, `category_en`, `date`) harmonized with CBE macro indicators and regional weather across **57 commodities** and **138 months** (Jan 2015 – Jun 2026).
-- **Average Food Price Change (MoM)**: Equal-weight mean of commodity-level percentage changes `(price_t - price_{t-1}) / price_{t-1} * 100` within the active filters.
+        f"""
+- **Data Source (`data/processed/master_food_dataset.csv`)**: Monthly CAPMAS retail food prices (`price`, `filter_id`, `filter_en`, `category_en`, `date`) harmonized with CBE macro indicators and regional weather across **{df['filter_id'].nunique()} commodities** and **{len(all_dates)} months** ({earliest_date.strftime('%b %Y')} – {latest_date.strftime('%b %Y')}; official CAPMAS prices through Jun 2026, model-continued thereafter).
+- **Average Food Price Change (MoM)**: Equal-weight mean of commodity-level percentage changes `(price_t - price_{{t-1}}) / price_{{t-1}} * 100` within the active filters.
 - **Overall Food Price Trend**: Each commodity in scope is indexed to `100` at the start of the 12-month lookback window (`price_t / price_base * 100`) and then averaged across commodities, preventing high-priced items from dominating low-priced items.
 - **Top Price Movers**: Commodities ranked descending by absolute monthly percentage change `|MoM %|`.
 - **Items at Medium/High Risk & Heatmap**: From `models/alerts.csv` (built by `src/train_risk.py`). The risk level of an item is based on the model's forecast for the next month, ranked against past out-of-sample forecasts (top 10% = High, next 20% = Medium), with separate cutoffs for Vegetables & Fruits and other items. The heatmap cell is the share of a category's items at Medium or High risk.
