@@ -171,4 +171,21 @@ for row_start in range(0, len(modules), 3):
                 st.page_link(m["page"], label=f"{m['label']} →", use_container_width=True)
     st.write("")
 
+# ---------- AI Assistant Banner ----------
+with st.container(key="fw_card_ai_cta"):
+    ai_l, ai_r = st.columns([3.4, 1.3], vertical_alignment="center")
+    with ai_l:
+        st.markdown(
+            """
+            <div class="m-title" style="margin-bottom:.25rem;">🤖 FoodWise AI Assistant (عربي / English)</div>
+            <div class="m-desc" style="min-height:0;margin-bottom:0;">
+                New to FoodWise Egypt? Ask our smart assistant in simple Arabic or English how the platform works,
+                what each module shows, or check live price forecasts and risk alerts for any of the 57 commodities.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with ai_r:
+        st.page_link("pages/7_AI_Assistant.py", label="Ask AI Assistant →", width="stretch")
+
 footer()

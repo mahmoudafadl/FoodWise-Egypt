@@ -11,6 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from src import chatbot
 from src import features as F
 from src import live_api
 from src import pipeline_update
@@ -130,6 +131,21 @@ class TestFoodWisePipeline(unittest.TestCase):
         self.assertEqual(len(fc_jan), 57)
         self.assertEqual(pd.Timestamp(fc_jan["last_data_month"].iloc[0]), pd.Timestamp("2026-12-01"))
         self.assertFalse(fc_jan["pred_price"].isna().any())
+
+    def test_chatbot_snapshot_and_offline_fallback(self) -> None:
+        """Verify chatbot snapshot loads all 57 items and offline fallback answers Arabic queries."""
+        snap = chatbot.build_data_snapshot(ROOT_DIR)
+        self.assertEqual(snap["n_commodities"], 57)
+        prompt = chatbot.format_system_prompt(snap)
+        self.assertIn("FoodWise Egypt", prompt)
+        self.assertIn("Citrus", prompt)
+
+        ans_item, src_item = chatbot.ask_foodwise_assistant("توقع سعر الطماطم إيه؟", [], snap, api_key=None)
+        self.assertIn("Offline", src_item)
+        self.assertIn("طماطم", ans_item)
+
+        ans_overview, _ = chatbot.ask_foodwise_assistant("اشرحلي فكرة المشروع", [], snap, api_key=None)
+        self.assertIn("FoodWise Egypt", ans_overview)
 
 
 if __name__ == "__main__":

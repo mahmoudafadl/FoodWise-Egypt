@@ -10,6 +10,7 @@ NAV_ITEMS = [
     ("pages/4_Economic_Impact.py", "Economic Impact", ":material/payments:"),
     ("pages/5_Weather_Impact.py", "Weather Impact", ":material/partly_cloudy_day:"),
     ("pages/6_Alerts_and_Risk.py", "Alerts & Risk", ":material/warning:"),
+    ("pages/7_AI_Assistant.py", "AI Assistant", ":material/smart_toy:"),
 ]
 
 SIDEBAR_CSS = """
