@@ -529,7 +529,7 @@ def render_sidebar():
                     st.page_link(path, label=label, icon=icon, width="stretch")
             elif is_ai:
                 with st.container(key=f"nav_ai_{idx}"):
-                    st.page_link(path, label=f"{label} · AI" if not ar else f"{label} ✨", icon=icon, width="stretch")
+                    st.page_link(path, label=label, icon=icon, width="stretch")
             else:
                 st.page_link(path, label=label, icon=icon, width="stretch")
 
