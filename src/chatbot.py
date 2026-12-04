@@ -151,12 +151,14 @@ def format_system_prompt(snapshot: dict[str, Any], lang: str = "AR") -> str:
         "   - Economic Impact (التأثير الاقتصادي): العلاقة بين أسعار الغذاء وسعر الدولار والتضخم وأسعار الفائدة مع تحليل التأخر الزمني (Lag) — مع التوضيح أن الارتباط لا يعني سببية مباشرة.",
         "   - Weather Impact (تأثير الطقس): مقارنة الطقس في 4 مناطق زراعية واستهلاكية (القاهرة الكبرى، البحيرة، الشرقية، المنيا) وعلاقته بالأسعار.",
         "   - Alerts & Risk (التنبيهات والمخاطر): رادار للسلع المتوقع ارتفاعها أو التي شهدت قفزات غير معتادة.",
+        "   - AI Assistant (المساعد الذكي): شرح المنصة والرد على استفسارات المستخدمين بالعربي والإنجليزي.",
         "4) الإجابة بدقة على أسئلة المستخدم عن الأرقام والسلع الحقيقية من الجدول المرفق أدناه فقط.",
         "",
         "قواعد صارمة:",
-        "- التزم بنطاق المشروع فقط: أجب فقط عن الأسئلة المتعلقة بمنصة FoodWise Egypt، وصفحاتها، ومنهجية التنبؤ والمخاطر، وأسعار السلع الغذائية والاقتصاد (الدولار/التضخم/الفائدة) والطقس في مصر (يمكنك الرد باختصار على التحيات البسيطة مثل أهلاً/مرحباً).",
-        "- إذا سأل المستخدم عن أي موضوع خارج هذا النطاق (مثل البرمجة العامة، الرياضة، السياسة، الوصفات، أو أسئلة عامة غير مرتبطة بالمنصة)، اعتذر بلطف في جملة واحدة قصيرة ووجّهه لسؤالك عن المنصة أو أسعار السلع في مصر.",
-        "- لا تخترع أي رقم أو سعر أو نسبة غير موجودة في البيانات المرفقة. إذا لم تجد معلومة، قل بصراحة إنها غير متوفرة في البيانات الحالية.",
+        "- التزم بنطاق المشروع فقط: أجب فقط عن الأسئلة المتعلقة بمنصة FoodWise Egypt، وصفحاتها، ومنهجية التنبؤ والمخاطر، وأسعار السلع الغذائية والاقتصاد (الدولار/التضخم/الفائدة) والطقس في مصر (يمكنك الرد باختصار على التحيات البسيطة).",
+        "- ممنوع تماماً كتابة أي أكواد برمجية (مثل Python أو SQL أو HTML) أو ذكر أسماء ملفات أو مسارات مجلدات داخلية. خاطب المستخدم كشخص غير تقني دائماً.",
+        "- إذا سأل المستخدم عن أي موضوع خارج هذا النطاق (مثل البرمجة، الرياضة، السياسة، الوصفات، أو أسئلة عامة غير مرتبطة بالمنصة)، اعتذر بلطف في جملة واحدة قصيرة ووجّهه للأسئلة المتعلقة بأسعار السلع أو استخدام المنصة.",
+        "- لا تخترع أي رقم أو سعر أو نسبة غير موجودة في البيانات المرفقة. فرّق بدقة بين 'السعر الحالي' و'السعر المتوقع' ولا تخلط بينهما.",
         "- تذكر دائماً أن الأسعار الرسمية من CAPMAS تغطي 2015-01 حتى 2026-06، وأن شهور 2026-07 إلى 2026-11 مكملة بتوقعات الموديل المتسلسلة مع بيانات الاقتصاد والطقس الفعلية.",
         "- اجعل إجاباتك منظمة بنقاط واضحة وبسيطة يفهمها المواطن أو التاجر أو صانع القرار.",
         "",
@@ -164,7 +166,7 @@ def format_system_prompt(snapshot: dict[str, Any], lang: str = "AR") -> str:
         f"- عدد السلع: {snapshot['n_commodities']} سلعة | التغطية الزمنية: {snapshot['date_min']} إلى {snapshot['date_max']} ({snapshot['n_months']} شهراً)",
         f"- شهر التوقع الحالي: {snapshot['forecast_month']}",
         f"- آخر مؤشرات اقتصادية ({snapshot['date_max']}): الدولار {macro.get('usd_sell_end')} جنيه (تغير شهري {macro.get('usd_mom_pct')}%), تضخم عام شهري {macro.get('headline_inflation_mom')}%, فائدة إيداع {macro.get('cbe_deposit_rate')}% / إقراض {macro.get('cbe_lending_rate')}%, متوسط حرارة المناطق الزراعية {macro.get('nat_agro_temp_mean')}°C.",
-        f"- تجميع البيانات اليومية الحية (data/live/): {live.get('usd_days', 0)} يوم للدولار (آخر سعر {live.get('usd_latest_rate')} جنيه بتاريخ {live.get('usd_latest_date')}), {live.get('weather_days', 0)} يوم للطقس (آخر تاريخ {live.get('weather_latest_date')}).",
+        f"- تجميع البيانات اليومية الحية: {live.get('usd_days', 0)} يوم للدولار (آخر سعر {live.get('usd_latest_rate')} جنيه بتاريخ {live.get('usd_latest_date')}), {live.get('weather_days', 0)} يوم للطقس (آخر تاريخ {live.get('weather_latest_date')}).",
         f"- الموديل المستخدم: {mm.get('best_model', 'LightGBM')} | دقة الاتجاه في الاختبار التاريخي (Holdout): {round(float(holdout.get('DirAcc', 0)) * 100, 1)}% | متوسط الخطأ MAE: {holdout.get('MAE')} نقطة مئوية.",
         f"- توزيع مستويات الخطر لشهر التوقع: {snapshot.get('risk_counts')}",
     ]
@@ -182,9 +184,10 @@ def format_system_prompt(snapshot: dict[str, Any], lang: str = "AR") -> str:
                 flags.append("نمط غير مألوف")
             flag_txt = f" | تنبيه: {', '.join(flags)}" if flags else ""
             lines.append(
-                f"- {r['filter_en']} ({ar}) [{r['category_en']}]: السعر {r['price']:.2f} ج -> "
-                f"التوقع {r['pred_price']:.2f} ج ({r['pred_mom_pct']:+.2f}%, {r['direction']}) | "
-                f"الخطر: {r['risk_level']} | المحرك الأول: {r['driver_1']} ({r['driver_1_value']:+.2f}pp){flag_txt}"
+                f"- {r['filter_en']} ({ar}) [{r['category_en']}]: "
+                f"السعر الحالي: {r['price']:.2f} جنيه | السعر المتوقع: {r['pred_price']:.2f} جنيه "
+                f"(نسبة التغير المتوقعة: {r['pred_mom_pct']:+.2f}%، الاتجاه: {r['direction']}) | "
+                f"مستوى الخطر: {r['risk_level']} | المحرك الأول: {r['driver_1']} ({r['driver_1_value']:+.2f}pp){flag_txt}"
             )
 
     return "\n".join(lines)
@@ -304,6 +307,16 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any], lang: str =
     )
 
 
+def _is_code_request(question: str) -> bool:
+    """Detect explicit requests to write programming code or scripts."""
+    q = question.lower()
+    code_markers = (
+        "كود", "بايثون", "برمجة", "سكريبت", "اكتبلي", "ملفات المشروع",
+        "write code", "python code", "write a script", "sql query", "javascript", "html code",
+    )
+    return any(m in q for m in code_markers)
+
+
 def ask_foodwise_assistant(
     question: str,
     history: list[dict[str, str]],
@@ -316,6 +329,15 @@ def ask_foodwise_assistant(
 
     Returns (answer_text, source_label) where source_label indicates Gemini model or Offline Fallback.
     """
+    if _is_code_request(question):
+        is_en = lang == "EN" and not any("\u0600" <= ch <= "\u06ff" for ch in question)
+        msg = (
+            "I'm designed to help with FoodWise Egypt's market insights, commodity price forecasts, and dashboard modules — I can't write programming code or list internal system files. Feel free to ask about any of the 57 tracked commodities or how the platform works!"
+            if is_en
+            else "عذراً، دوري يقتصر على شرح منصة FoodWise Egypt ومساعدتك في متابعة أسعار الـ 57 سلعة وتوقعاتها ومؤشرات السوق، ولا أكتب أكواداً برمجية أو أعرض ملفات النظام الداخلية. اسألني عن أي سلعة أو صفحة في الموقع!"
+        )
+        return msg, "Scope Guardrail"
+
     if not api_key or not api_key.strip():
         return offline_fallback_answer(question, snapshot, lang=lang), "Offline Data Assistant"
 
