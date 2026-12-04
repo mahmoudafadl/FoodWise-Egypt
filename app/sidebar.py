@@ -485,7 +485,7 @@ def _on_lang_change() -> None:
     if chosen in LANG_OPTIONS:
         st.session_state["fw_lang"] = chosen
     else:
-        st.session_state["_fw_lang_ctrl"] = st.session_state.get("fw_lang", "EN")
+        st.session_state["_fw_lang_ctrl"] = st.session_state.get("fw_lang", "AR")
 
 
 def render_sidebar():

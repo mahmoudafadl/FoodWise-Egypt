@@ -632,7 +632,7 @@ def apply_theme(extra_css: str = "", rtl: bool | None = None) -> None:
     """Inject the shared FoodWise CSS (and automatic RTL styling when AR is active)."""
     st.markdown(THEME_CSS, unsafe_allow_html=True)
     if rtl is None:
-        rtl = st.session_state.get("fw_lang") == "AR"
+        rtl = st.session_state.get("fw_lang", "AR") == "AR"
     if rtl:
         st.markdown(RTL_CSS, unsafe_allow_html=True)
     if extra_css:

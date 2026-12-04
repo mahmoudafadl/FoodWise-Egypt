@@ -44,9 +44,9 @@ MONTHS_AR = {
 
 
 def get_lang() -> str:
-    """Return active UI language ('EN' or 'AR')."""
+    """Return active UI language ('EN' or 'AR'). Defaults to Arabic ('AR')."""
     if "fw_lang" not in st.session_state or st.session_state["fw_lang"] not in LANG_OPTIONS:
-        st.session_state["fw_lang"] = "EN"
+        st.session_state["fw_lang"] = "AR"
     return st.session_state["fw_lang"]
 
 
