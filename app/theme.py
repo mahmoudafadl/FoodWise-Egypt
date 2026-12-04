@@ -484,6 +484,116 @@ div[data-testid="stChatInput"] button:hover {
     font-size: .85rem;
     padding: 0.9rem 0 0.4rem 0;
 }
+
+/* ---------- Mobile Responsive Layout (~412px & <= 640px) ---------- */
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"],
+    div.block-container {
+        padding-top: 0.35rem !important;
+        padding-bottom: 1.1rem !important;
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+    }
+    div[data-testid="stHorizontalBlock"] {
+        gap: 0.55rem !important;
+    }
+    .hero, .hero.hero-lg {
+        border-radius: 18px;
+        padding: 1.1rem 1rem;
+        margin-bottom: 0.7rem;
+    }
+    .hero .badge {
+        font-size: 0.7rem;
+        padding: 0.24rem 0.7rem;
+        margin-bottom: 0.55rem;
+    }
+    .hero h1 {
+        font-size: 1.52rem;
+        line-height: 1.18;
+        letter-spacing: -0.5px;
+        margin-bottom: 0.4rem;
+    }
+    .hero.hero-lg h1 {
+        font-size: 1.72rem;
+        line-height: 1.15;
+        margin-bottom: 0.45rem;
+    }
+    .hero p, .hero.hero-lg p {
+        font-size: 0.88rem;
+        line-height: 1.5;
+    }
+    .section-title { font-size: 1.2rem; }
+    .section-title.section-title-lg { font-size: 1.36rem; }
+    .section-sub { font-size: 0.88rem; margin-bottom: 0.75rem; }
+    .fw-section-head {
+        gap: 0.35rem;
+        margin: 0.75rem 0 0.5rem 0;
+    }
+    .fw-section-head h2 { font-size: 1.12rem !important; }
+    .fw-card-head {
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.55rem;
+    }
+    .fw-card-title { font-size: 1.04rem; }
+    .fw-card-sub { font-size: 0.8rem; }
+    .fw-pill { font-size: 0.66rem; padding: 0.22rem 0.6rem; }
+
+    [class*="st-key-fw_card_"] {
+        border-radius: 18px !important;
+        padding: 0.9rem 0.95rem !important;
+        margin-bottom: 0.65rem !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 18px !important;
+        padding: 0.85rem 0.95rem !important;
+    }
+    .fw-subcard {
+        border-radius: 14px;
+        padding: 0.75rem 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .kpi {
+        height: auto;
+        min-height: 86px;
+        border-radius: 18px;
+        padding: 0.82rem 0.95rem;
+        margin-bottom: 0.55rem;
+    }
+    .kpi-label { font-size: 0.78rem; }
+    .kpi-value { font-size: 1.35rem; }
+    .kpi-sub { font-size: 0.74rem; }
+
+    div[data-testid="stMetric"] {
+        border-radius: 14px;
+        padding: 0.6rem 0.8rem;
+    }
+    div[data-testid="stMetricValue"] { font-size: 1.3rem !important; }
+
+    div.stButton > button,
+    div[data-testid="stDownloadButton"] button {
+        padding: 0.46rem 0.85rem !important;
+        font-size: 0.84rem !important;
+    }
+    div[data-testid="stButtonGroup"] {
+        flex-wrap: wrap;
+        border-radius: 16px;
+    }
+    div[data-testid="stButtonGroup"] button {
+        font-size: 0.76rem !important;
+        padding: 0.3rem 0.6rem !important;
+    }
+    div[data-testid="stChatMessage"] {
+        border-radius: 16px !important;
+        padding: 0.72rem 0.85rem !important;
+    }
+    div[data-testid="stChatInput"] { border-radius: 14px !important; }
+    .js-plotly-plot, .plotly, div[data-testid="stDataFrame"] {
+        max-width: 100% !important;
+        overflow-x: auto !important;
+    }
+}
 </style>
 """
 

@@ -165,7 +165,7 @@ def render_backtest_chart(bt: pd.DataFrame) -> go.Figure:
             mode="lines+markers",
             line=dict(color=INK, width=2.4),
             marker=dict(size=7),
-            hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Real', 'الفعلي')}: <b>%{{y:+.1f}}%</b><extra></extra>",
+            hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Real', 'الفعلي')}: <b>%{{y:.1f}}%</b><extra></extra>",
         )
     )
     fig.add_trace(
@@ -176,7 +176,7 @@ def render_backtest_chart(bt: pd.DataFrame) -> go.Figure:
             mode="lines+markers",
             line=dict(color=ORANGE, width=2.4, dash="dot"),
             marker=dict(size=7),
-            hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Forecast', 'التوقع')}: <b>%{{y:+.1f}}%</b><extra></extra>",
+            hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Forecast', 'التوقع')}: <b>%{{y:.1f}}%</b><extra></extra>",
         )
     )
     fig.add_hline(y=0, line_width=1, line_color="#C4C4C8")

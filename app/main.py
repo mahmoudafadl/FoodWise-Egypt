@@ -89,13 +89,41 @@ CARD_CSS = """
     border: 1.5px solid #D4F25E !important;
 }
 .st-key-fw_card_ai_cta .m-title { color: #FFFFFF !important; }
-.st-key-fw_card_ai_cta .m-desc { color: rgba(255,255,255,0.78) !important; opacity: 1 !important; }
+.st-key-fw_card_ai_cta .m-desc { color: rgba(255,255,255,0.78) !important; opacity: 1 !important; min-height: 0; margin-bottom: 0; }
 .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"] {
     background: #D4F25E !important; border-radius: 999px !important; padding: .65rem 1.1rem !important;
 }
 .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"] * { color: #141414 !important; font-weight: 800 !important; }
 .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"]:hover { background: #FF5A1F !important; }
 .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"]:hover * { color: #FFFFFF !important; }
+
+@media (max-width: 640px) {
+    .m-top { margin-bottom: 0.85rem; }
+    .m-badge { width: 44px; height: 44px; border-radius: 14px; font-size: 1.4rem; }
+    .m-title { font-size: 1.15rem; }
+    .m-desc { font-size: 0.86rem; min-height: 0; margin-bottom: 0.8rem; }
+    [class*="st-key-card_"] {
+        min-height: 0;
+        border-radius: 20px;
+        padding: 1.05rem 1rem;
+    }
+    [class*="st-key-card_"] a[data-testid="stPageLink-NavLink"] {
+        padding: 0.55rem 0.9rem;
+        border-radius: 12px;
+    }
+    .st-key-fw_card_ai_cta [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+    }
+    .st-key-fw_card_ai_cta [data-testid="stColumn"] {
+        width: 100% !important;
+        flex: none !important;
+    }
+    .st-key-fw_card_ai_cta .m-desc {
+        margin-bottom: 0.35rem !important;
+    }
+}
 </style>
 """
 
@@ -276,7 +304,7 @@ with st.container(key="fw_card_ai_cta"):
         st.markdown(
             f"""
             <div class="m-title" style="margin-bottom:.25rem;">{t("🤖 FoodWise AI Assistant (عربي / English)", "🤖 مساعد FoodWise الذكي (عربي / English)")}</div>
-            <div class="m-desc" style="min-height:0;margin-bottom:0;">
+            <div class="m-desc">
                 {t(
                     "New to FoodWise Egypt? Ask our smart assistant in simple Arabic or English how the platform works, what each module shows, or check live price forecasts and risk alerts for any of the 57 commodities.",
                     "جديد على المنصة؟ اسأل المساعد الذكي بالعربي أو الإنجليزي عن فكرة المشروع، أو تفاصيل كل صفحة، أو أسعار وتوقعات ومخاطر أي سلعة من الـ 57 سلعة.",

@@ -1,6 +1,7 @@
 import inspect
 from pathlib import Path
 import streamlit as st
+import streamlit.components.v1 as components
 
 from i18n import LANG_LABELS, LANG_OPTIONS, get_lang, is_ar
 
@@ -19,7 +20,8 @@ SIDEBAR_CSS = """
 <style>
 
 /* ---------- Hide Default Navigation ---------- */
-[data-testid="stSidebarNav"] {
+[data-testid="stSidebarNav"],
+div.element-container:has(iframe[height="0"]) {
     display: none !important;
 }
 
@@ -34,6 +36,13 @@ section[data-testid="stSidebar"][aria-expanded="true"] {
     min-width: 262px !important;
     max-width: 292px !important;
     flex-shrink: 0 !important;
+}
+@media (max-width: 640px) {
+    section[data-testid="stSidebar"][aria-expanded="true"] {
+        width: min(276px, 84vw) !important;
+        min-width: 0 !important;
+        max-width: 84vw !important;
+    }
 }
 
 [data-testid="stMain"] {
@@ -547,3 +556,68 @@ def render_sidebar():
             )
 
             st.page_link("pages/6_Alerts_and_Risk.py", label=btn_label, width="stretch")
+
+    components.html(
+        """
+        <script>
+        (function () {
+            const win = window.parent;
+            const doc = win.document;
+
+            function closeMobileSidebar() {
+                if (win.innerWidth > 768) return true;
+                const sidebar = doc.querySelector('section[data-testid="stSidebar"]');
+                if (!sidebar || sidebar.getAttribute('aria-expanded') !== 'true') {
+                    win.__fwPendingSidebarClose = 0;
+                    return true;
+                }
+                const btn = sidebar.querySelector(
+                    '[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarHeader"] button, button[aria-label*="Close"], button[aria-label*="Collapse"]'
+                );
+                if (btn) {
+                    btn.click();
+                    return true;
+                }
+                return false;
+            }
+
+            function scheduleCloseRetries() {
+                [120, 320, 650].forEach(function (delay) {
+                    win.setTimeout(function () {
+                        if (!win.__fwPendingSidebarClose) return;
+                        if (Date.now() - win.__fwPendingSidebarClose > 3000) {
+                            win.__fwPendingSidebarClose = 0;
+                            return;
+                        }
+                        closeMobileSidebar();
+                    }, delay);
+                });
+            }
+
+            if (win.__fwPendingSidebarClose && Date.now() - win.__fwPendingSidebarClose <= 3000) {
+                win.setTimeout(closeMobileSidebar, 60);
+                scheduleCloseRetries();
+            }
+
+            if (win.__fwMobileSidebarClickHandler) {
+                doc.removeEventListener('click', win.__fwMobileSidebarClickHandler, true);
+            }
+            win.__fwMobileSidebarClickHandler = function (e) {
+                if (win.innerWidth > 768) return;
+                const target = e.target;
+                if (!target || !target.closest) return;
+                const inSidebar = target.closest('section[data-testid="stSidebar"]');
+                if (!inSidebar) return;
+                const clickedNavOrLang = target.closest(
+                    'a[data-testid="stPageLink-NavLink"], div[data-testid="stButtonGroup"] button'
+                );
+                if (!clickedNavOrLang) return;
+                win.__fwPendingSidebarClose = Date.now();
+                scheduleCloseRetries();
+            };
+            doc.addEventListener('click', win.__fwMobileSidebarClickHandler, true);
+        })();
+        </script>
+        """,
+        height=0,
+    )
