@@ -385,7 +385,7 @@ with card("wi_filters"):
             on_change=_sync_manual_dates,
         )
     with f5:
-        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), key="reset_filters", on_click=_reset_filters, width="stretch")
 
     c_l, c_r = st.columns([4.2, 1.0])
     with c_l:

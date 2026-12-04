@@ -293,7 +293,7 @@ with card("pe_filters"):
         )
 
     with f5:
-        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), key="reset_filters", on_click=_reset_filters, width="stretch")
 
     c_left, c_right = st.columns([3.5, 1.2], vertical_alignment="center")
     with c_left:

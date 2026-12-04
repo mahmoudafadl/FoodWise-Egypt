@@ -329,7 +329,7 @@ with card("pf_filters"):
         st.caption(t("Forecast horizon", "أفق التوقع"))
         st.markdown(t("**1 month ahead**", "**شهر واحد للأمام**"))
     with f5:
-        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), key="reset_filters", on_click=_reset_filters, width="stretch")
 
 egp_u = t("EGP", "جنيه")
 with card("pf_outlook"):

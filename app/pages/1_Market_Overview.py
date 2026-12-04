@@ -365,7 +365,7 @@ with card("mo_filters"):
         st.markdown(f"**{fmt_month(prev_date) if prev_date is not None else t('No prior month', 'لا يوجد شهر سابق')}**")
 
     with f5:
-        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), key="reset_filters", on_click=_reset_filters, width="stretch")
 
 month_df = df[df["date"] == selected_date].copy()
 if selected_category != "All categories":

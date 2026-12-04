@@ -264,7 +264,7 @@ with card("ar_filters"):
     with f5:
         end_date: pd.Timestamp = st.selectbox(t("Date range (to)", "إلى شهر"), options=all_dates, format_func=_month_label, key="ar_end", on_change=_sync_manual_dates)
     with f6:
-        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), key="reset_filters", on_click=_reset_filters, width="stretch")
 
     c_l, c_r = st.columns([4, 1.6])
     with c_l:

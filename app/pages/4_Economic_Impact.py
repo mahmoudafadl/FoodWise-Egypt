@@ -408,7 +408,7 @@ with card("ei_filters"):
     with sub_l:
         st.caption(t("Monthly observations · Category narrows the commodity list; analysis uses one commodity.", "بيانات شهرية · اختيار الفئة يصفّي قائمة السلع؛ التحليل يتم لسلعة واحدة."))
     with sub_r:
-        st.button(t("Reset filters", "إعادة الضبط"), on_click=_reset_filters, width="stretch")
+        st.button(t("Reset filters", "إعادة الضبط"), key="reset_filters", on_click=_reset_filters, width="stretch")
 
 ind_col, ind_unit, ind_ar_lbl, ind_ar_unit = ECONOMIC_INDICATORS[selected_ind_label]
 ind_disp = ind_ar_lbl if ar else selected_ind_label

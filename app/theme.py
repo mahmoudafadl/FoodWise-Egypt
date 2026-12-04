@@ -394,6 +394,24 @@ div.stButton > button[kind="primary"]:hover {
 }
 div.stButton > button[kind="primary"]:hover * { color: #FFFFFF !important; }
 
+.st-key-reset_filters div.stButton > button,
+.st-key-reset_filters button {
+    background: #141414 !important;
+    border: 1px solid #141414 !important;
+    border-radius: 999px !important;
+    padding: .68rem 1.25rem !important;
+    transition: background .2s ease, border-color .2s ease;
+}
+.st-key-reset_filters div.stButton > button *,
+.st-key-reset_filters button * { color: #D4F25E !important; font-weight: 700 !important; }
+.st-key-reset_filters div.stButton > button:hover,
+.st-key-reset_filters button:hover {
+    background: #FF5A1F !important;
+    border-color: #FF5A1F !important;
+}
+.st-key-reset_filters div.stButton > button:hover *,
+.st-key-reset_filters button:hover * { color: #FFFFFF !important; }
+
 /* ---------- Segmented Controls (st.segmented_control) ---------- */
 div[data-testid="stButtonGroup"] {
     background: #F4F4F4;
@@ -630,6 +648,16 @@ div[data-testid="stChatInput"] button:hover {
         max-width: 100% !important;
         overflow-x: auto !important;
     }
+}
+
+.stSelectbox .react-aria-ComboBox > div,
+[data-testid="stSelectbox"] [role="group"] {
+    background: #E5E5E5 !important;
+    border: 1px solid #DCDCDC !important;
+    border-radius: 14px !important;
+}
+.stSelectbox input[role="combobox"] {
+    background: transparent !important;
 }
 </style>
 """
