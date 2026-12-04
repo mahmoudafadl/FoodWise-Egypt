@@ -158,7 +158,7 @@ python -m src.train_risk
 
 ---
 
-## Project Team (DEPI Data Science Track)
+## Project Team (DEPI AI & Data Science Track)
 - **Mahmoud Abbas**
 - **Ahmed Abdelhamed**
 - **Sara Elbably**
