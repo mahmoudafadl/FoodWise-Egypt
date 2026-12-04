@@ -40,7 +40,7 @@ Food price volatility in Egypt is driven by interactions between exchange-rate m
           │
           ▼
 [Interactive Web Application (`app/` — Streamlit + Plotly)]
- └── 6 Analytical Modules + Live USD/Weather Feed & Daily Collector Monitor (`src/live_api.py`)
+ └── 7 Modules (EN / AR RTL) + Live USD/Weather Feed + Grounded Gemini AI Assistant (`src/chatbot.py`)
 ```
 
 ---
@@ -81,20 +81,24 @@ Food price volatility in Egypt is driven by interactions between exchange-rate m
 
 ---
 
-## Application Modules (6 Pages)
+## Application Modules (7 Pages · Bilingual EN / العربية RTL)
+The entire interface supports instant switching between **English (LTR)** and **Arabic (RTL)** from the sidebar (`app/i18n.py`), displaying localized commodity & category names, charts, and methodology notes.
+
 1. **Market Overview:** KPI summary cards, normalized food price index trend, top price movers, and category-month model risk heatmap.
 2. **Price Explorer:** Interactive historical price trajectories (with up to 5-commodity comparison) and CBE macroeconomic highlight cards.
 3. **Price Forecast:** Next-month price & % change predictions, 80% error range, 12-month out-of-sample backtest, SHAP driver breakdown, and live USD/weather + daily collector status.
 4. **Economic Impact:** Dual-axis co-movement charts, correlation heatmap, and 0–6 month lag-response analysis linking USD exchange rates, inflation, and policy rates to food prices.
 5. **Weather Impact:** Regional climate comparison across Cairo, Beheira, Sharqia, and Minya and exploratory scatter relationships with food prices.
 6. **Alerts & Risk:** Automated early-warning feed highlighting abnormal price movements, high/medium risk commodities, and historical anomaly markers.
+7. **AI Assistant:** Bilingual Arabic/English conversational guide (`gemini-3.5-flash` via `src/chatbot.py` with offline CSV fallback) grounded on all 57 commodities, forecasts, macro/weather snapshots, and page walkthroughs.
 
 ---
 
 ## Repository Structure
 ```text
 ├── .github/workflows/            # Daily collector, monthly pipeline, and keep-alive workflows
-├── app/                          # Streamlit multi-page web application (main.py + 6 pages)
+├── .streamlit/                   # Light theme configuration (`config.toml`)
+├── app/                          # Streamlit multi-page app (`main.py`, `i18n.py`, `sidebar.py`, `theme.py`, 7 pages)
 ├── data/
 │   ├── raw/                      # Original untouched datasets (through Jun 2026)
 │   ├── months 7 to 12 - 2026/    # H2 2026 macro & regional weather sources (Jul–Nov 2026)
@@ -103,8 +107,8 @@ Food price volatility in Egypt is driven by interactions between exchange-rate m
 ├── models/                       # Serialized model bundle, metadata, OOF backtest, risk & alert tables
 ├── notebooks/                    # Step-by-step audit, EDA, feature engineering/selection, modeling, XAI
 ├── scripts/                      # ETL builders (`build_dataset.py`), daily collector & monthly runner
-├── src/                          # Core modules (`features.py`, `live_api.py`, `pipeline_update.py`, `train_risk.py`)
-├── tests/                        # Automated pipeline, leakage, aggregation & consistency unit tests
+├── src/                          # Core modules (`features.py`, `live_api.py`, `pipeline_update.py`, `train_risk.py`, `chatbot.py`)
+├── tests/                        # Automated pipeline, leakage, aggregation & chatbot unit tests
 ├── requirements.txt
 └── README.md
 ```
@@ -125,7 +129,11 @@ source venv/bin/activate        # On Windows: venv\Scripts\activate
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Run the Streamlit application
+# 4. (Optional) Configure Gemini API key for AI Assistant (falls back offline if omitted)
+# Create .streamlit/secrets.toml (git-ignored) with:
+# GEMINI_API_KEY = "your-google-ai-studio-key"
+
+# 5. Run the Streamlit application
 streamlit run app/main.py
 ```
 
