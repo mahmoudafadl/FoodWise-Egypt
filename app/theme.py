@@ -26,14 +26,51 @@ THEME_CSS = """
 /* ---------- Base Canvas & Typography ---------- */
 .stApp, [data-testid="stAppViewContainer"] { background: #F4F4F4; color: #141414; }
 [data-testid="stHeader"] {
-    background: transparent;
-    height: 2.2rem !important;
-    min-height: 2.2rem !important;
+    background: transparent !important;
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+}
+/* Collapsed sidebar expand button (FoodWise Ink + Lime pill/square) */
+button[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"] button,
+[data-testid="collapsedControl"] button {
+    background: #141414 !important;
+    color: #D4F25E !important;
+    border: 1.5px solid #D4F25E !important;
+    border-radius: 12px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 3px 10px rgba(20, 20, 20, 0.16) !important;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease !important;
+}
+button[data-testid="stExpandSidebarButton"]:hover,
+[data-testid="stSidebarCollapsedControl"] button:hover,
+[data-testid="collapsedControl"] button:hover {
+    background: #FF5A1F !important;
+    border-color: #FF5A1F !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px);
+}
+button[data-testid="stExpandSidebarButton"] span,
+button[data-testid="stExpandSidebarButton"] svg,
+[data-testid="stSidebarCollapsedControl"] svg,
+[data-testid="collapsedControl"] svg {
+    color: inherit !important;
+    fill: currentColor !important;
+    font-size: 1.35rem !important;
+    width: 22px !important;
+    height: 22px !important;
 }
 /* Page frame: single source of truth for outer margins on every page. */
 [data-testid="stMainBlockContainer"],
 div.block-container {
-    padding-top: 0.65rem !important;
+    padding-top: 0.2rem !important;
     padding-bottom: 1.75rem !important;
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
@@ -42,7 +79,7 @@ div.block-container {
 @media (max-width: 768px) {
     [data-testid="stMainBlockContainer"],
     div.block-container {
-        padding-top: 0.5rem !important;
+        padding-top: 0.15rem !important;
         padding-left: 0.9rem !important;
         padding-right: 0.9rem !important;
     }
@@ -489,7 +526,7 @@ div[data-testid="stChatInput"] button:hover {
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"],
     div.block-container {
-        padding-top: 0.35rem !important;
+        padding-top: 0.15rem !important;
         padding-bottom: 1.1rem !important;
         padding-left: 0.65rem !important;
         padding-right: 0.65rem !important;
