@@ -1,0 +1,37 @@
+Copyright (c) 2026 FoodWise Egypt Team (DEPI AI & Data Science Track)
+
+Authors / Rights Holders:
+- Mahmoud Abbas
+- Ahmed Abdelhamed
+- Sara Elbably
+- Basmala Sobhy
+- Mostafa Ahmed
+
+ALL RIGHTS RESERVED.
+
+This repository, including all source code, machine learning pipelines,
+precomputed models, documentation, and application interfaces ("Software"),
+is the proprietary intellectual property of the FoodWise Egypt Team listed above.
+
+Permission is granted strictly to view this repository for educational review,
+capstone evaluation (Digital Egypt Pioneers Initiative - DEPI), and portfolio
+demonstration purposes.
+
+Without prior written permission from the copyright holders, you may NOT:
+1. Copy, reproduce, fork for redistribution, or republish this Software or any
+   substantial portion of it as your own work.
+2. Use, modify, merge, publish, distribute, sublicense, or sell copies of the
+   Software for commercial or external production purposes.
+3. Remove or alter this copyright notice or attribution to the authors.
+
+Underlying public datasets (CAPMAS, Central Bank of Egypt, Open-Meteo) remain
+the property of their respective original providers and are subject to their
+original terms of attribution.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

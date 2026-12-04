@@ -110,6 +110,7 @@ The entire interface supports instant switching between **English (LTR)** and **
 ├── src/                          # Core modules (`features.py`, `live_api.py`, `pipeline_update.py`, `train_risk.py`, `chatbot.py`)
 ├── tests/                        # Automated pipeline, leakage, aggregation & chatbot unit tests
 ├── requirements.txt
+├── LICENSE
 └── README.md
 ```
 
@@ -163,3 +164,10 @@ python -m src.train_risk
 - **Sara Elbably**
 - **Basmala Sobhy**
 - **Mostafa Ahmed**
+
+---
+
+## Copyright & License
+**Copyright © 2026 FoodWise Egypt Team (DEPI AI & Data Science Track) — All Rights Reserved.**
+
+This project's source code, ML pipelines, and interface are proprietary to the team listed above and shared publicly strictly for capstone evaluation and portfolio review. Commercial use, redistribution, or republication without prior written permission is prohibited. See [LICENSE](LICENSE) for full terms.
