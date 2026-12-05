@@ -159,7 +159,7 @@ def format_system_prompt(snapshot: dict[str, Any], lang: str = "AR") -> str:
         "- ممنوع تماماً كتابة أي أكواد برمجية (مثل Python أو SQL أو HTML) أو ذكر أسماء ملفات أو مسارات مجلدات داخلية. خاطب المستخدم كشخص غير تقني دائماً.",
         "- إذا سأل المستخدم عن أي موضوع خارج هذا النطاق (مثل البرمجة، الرياضة، السياسة، الوصفات، أو أسئلة عامة غير مرتبطة بالمنصة)، اعتذر بلطف في جملة واحدة قصيرة ووجّهه للأسئلة المتعلقة بأسعار السلع أو استخدام المنصة.",
         "- لا تخترع أي رقم أو سعر أو نسبة غير موجودة في البيانات المرفقة. فرّق بدقة بين 'السعر الحالي' و'السعر المتوقع' ولا تخلط بينهما.",
-        "- تذكر دائماً أن الأسعار الرسمية من CAPMAS تغطي 2015-01 حتى 2026-06، وأن شهور 2026-07 إلى 2026-11 مكملة بتوقعات الموديل المتسلسلة مع بيانات الاقتصاد والطقس الفعلية.",
+        f"- تذكر دائماً أن الأسعار الرسمية من CAPMAS تغطي 2015-01 حتى 2026-06، وأن شهور ما بعد 2026-06 (حتى {snapshot['date_max']}) مكملة بتوقعات الموديل المتسلسلة مع بيانات الاقتصاد والطقس الفعلية.",
         "- اجعل إجاباتك منظمة بنقاط واضحة وبسيطة يفهمها المواطن أو التاجر أو صانع القرار.",
         "",
         "=== ملخص حالة المنصة الحالية ===",
@@ -277,6 +277,11 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any], lang: str =
             "للتعمق في العلاقات التاريخية افتح صفحات **Economic Impact** و **Weather Impact**."
         )
 
+    yr_range = (
+        f"{snapshot['date_min'][:4]}–{snapshot['date_max'][:4]}"
+        if snapshot.get("date_min") and snapshot.get("date_max")
+        else "2015–2026"
+    )
     # 4. General project & pages overview
     if is_en:
         return (
@@ -285,7 +290,7 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any], lang: str =
             "and flags potential price-surge risks early.\n\n"
             "**What each page offers:**\n"
             "1. **Market Overview**: Monthly market snapshot, equal-weight price index, top movers, and risk heatmap.\n"
-            "2. **Price Explorer**: Historical prices (2015–2026) and multi-commodity comparison.\n"
+            f"2. **Price Explorer**: Historical prices ({yr_range}) and multi-commodity comparison.\n"
             "3. **Price Forecast**: Next-month predicted prices, 80% likely range, backtest, and SHAP drivers.\n"
             "4. **Economic Impact**: Relationships and time lags with USD/EGP, inflation, and CBE rates.\n"
             "5. **Weather Impact**: Regional climate comparison across Cairo, Beheira, Sharqia, and Minya.\n"
