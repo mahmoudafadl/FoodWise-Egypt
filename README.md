@@ -49,11 +49,14 @@ Food price volatility in Egypt is driven by interactions between exchange-rate m
 
 ## Deployment & Automated Pipelines
 - **Lightweight Runtime Architecture (`~4.4 MB` artifacts):** Processed datasets (`data/processed/`, ~`1.7 MB`) and serialized models/precomputed outputs (`models/`, ~`2.8 MB`) are stored directly in the repository. Streamlit pages read precomputed forecasts, risk tables, and SHAP drivers from `models/*.csv` and `models/*.json` without loading the `.joblib` model on page renders.
-- **In-Memory Caching & API Resilience:** Live USD/EGP (`ttl=1h`) and 14-day Cairo weather forecast (`ttl=3h`) calls in `src/live_api.py` use bounded retries (`requests.Session` + `Retry`), range validation, and safe fallback to the latest CSV records if external APIs are unreachable.
+- **In-Memory Caching & API Resilience:** Live USD/EGP (`ttl=1h`) and 14-day Cairo weather forecast (`ttl=3h`) calls in `src/live_api.py` use bounded retries (`requests.Session` + `Retry`), range validation, and safe fallback to the latest CSV records if external APIs are unreachable. Dashboard CSV/JSON loaders in `app/utils.py` use a 10-minute cache (`ttl=600`) to pick up pipeline updates automatically.
 - **GitHub Actions Automation (`.github/workflows/`):**
-  - `daily_live_collect.yml`: Runs daily (`20:00 UTC`) to fetch USD/EGP and 4-region daily weather into `data/live/daily_usd.csv` and `data/live/daily_weather_4regions.csv`.
-  - `monthly_pipeline.yml`: Runs on the 1st of every month (`02:00 UTC`, or via manual dispatch) to aggregate the completed month's daily logs, update `data/processed/`, run `src/features.py` → `models/foodwise_bundle.joblib` → `src/train_risk.py`, and commit refreshed forecasts.
+  - `daily_live_collect.yml`: Runs daily (`20:00 UTC` / `22:00 Cairo`) to fetch USD/EGP and 4-region daily weather into `data/live/daily_usd.csv` and `data/live/daily_weather_4regions.csv` (idempotent upsert; preserves full history).
+  - `monthly_pipeline.yml`: Runs on the 1st of every month (`02:00 UTC` / `04:00 Cairo`, or via manual dispatch) to aggregate the completed month's daily logs, append to `data/processed/`, run `src/features.py` → `models/foodwise_bundle.joblib` → `src/train_risk.py`, and commit refreshed forecasts.
   - `wake_up.yml`: Runs every 6 hours via headless Chromium (Playwright) to keep the Streamlit Cloud deployment responsive.
+- **Live Hosting & Share Preview (`docs/`):**
+  - **Streamlit Cloud App:** [foodwise-egypt.streamlit.app](https://foodwise-egypt.streamlit.app/)
+  - **Arabic Share Card (GitHub Pages):** [mahmoudafadl.github.io/FoodWise-Egypt](https://mahmoudafadl.github.io/FoodWise-Egypt/) serves an Open Graph preview card (`docs/og-preview.png`) with Arabic metadata and redirects visitors directly to the live app.
 
 ---
 
@@ -83,8 +86,8 @@ Food price volatility in Egypt is driven by interactions between exchange-rate m
 
 ---
 
-## Application Modules (7 Pages · Bilingual EN / العربية RTL)
-The entire interface supports instant switching between **English (LTR)** and **Arabic (RTL)** from the sidebar (`app/i18n.py`), displaying localized commodity & category names, charts, and methodology notes.
+## Application Modules (7 Pages · Bilingual العربية RTL / English LTR)
+The interface defaults to **Arabic (RTL)** (`app/i18n.py`) with instant switching to **English (LTR)** from the sidebar, including localized commodity/category/month labels, full mobile responsiveness (`<= 640px`), auto-collapsing mobile navigation drawer (`st.iframe`), and cross-OS SVG icons.
 
 1. **Market Overview:** KPI summary cards, normalized food price index trend, top price movers, and category-month model risk heatmap.
 2. **Price Explorer:** Interactive historical price trajectories (with up to 5-commodity comparison) and CBE macroeconomic highlight cards.
@@ -92,7 +95,7 @@ The entire interface supports instant switching between **English (LTR)** and **
 4. **Economic Impact:** Dual-axis co-movement charts, correlation heatmap, and 0–6 month lag-response analysis linking USD exchange rates, inflation, and policy rates to food prices.
 5. **Weather Impact:** Regional climate comparison across Cairo, Beheira, Sharqia, and Minya and exploratory scatter relationships with food prices.
 6. **Alerts & Risk:** Automated early-warning feed highlighting abnormal price movements, high/medium risk commodities, and historical anomaly markers.
-7. **AI Assistant:** Bilingual Arabic/English conversational guide (`gemini-3.5-flash` via `src/chatbot.py` with offline CSV fallback) grounded on all 57 commodities, forecasts, macro/weather snapshots, and page walkthroughs.
+7. **AI Assistant:** Bilingual Arabic/English conversational guide (`src/chatbot.py` powered by Gemini with offline CSV fallback and pre-LLM scope/code guardrails) grounded on all 57 commodities, forecasts, macro/weather snapshots, and platform walkthroughs.
 
 ---
 
@@ -106,6 +109,7 @@ The entire interface supports instant switching between **English (LTR)** and **
 │   ├── months 7 to 12 - 2026/    # H2 2026 macro & regional weather sources (Jul–Nov 2026)
 │   ├── live/                     # Daily collected USD/EGP and 4-region weather CSV logs
 │   └── processed/                # Unified master datasets read by the app and pipeline
+├── docs/                         # GitHub Pages Arabic Open Graph preview card & redirect
 ├── models/                       # Serialized model bundle, metadata, OOF backtest, risk & alert tables
 ├── notebooks/                    # Step-by-step audit, EDA, feature engineering/selection, modeling, XAI
 ├── scripts/                      # ETL builders (`build_dataset.py`), daily collector & monthly runner
