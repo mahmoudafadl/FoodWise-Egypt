@@ -292,8 +292,18 @@ if "ei_end" not in st.session_state or st.session_state["ei_end"] not in all_dat
     st.session_state["ei_end"] = latest_date
 if "ei_horizon" not in st.session_state:
     st.session_state["ei_horizon"] = "5 years"
-if "ei_lag" not in st.session_state:
-    st.session_state["ei_lag"] = 2
+def _coerce_lag(val: object) -> int:
+    """Safely parse integer lag (0..6) even if a formatted label like '2 شهر' lingered in state."""
+    if isinstance(val, int) and val in range(7):
+        return val
+    if isinstance(val, str):
+        head = val.strip().split()[0] if val.strip() else ""
+        if head.isdigit() and int(head) in range(7):
+            return int(head)
+    return 2
+
+
+st.session_state["ei_lag"] = _coerce_lag(st.session_state.get("ei_lag"))
 
 
 def _reset_filters() -> None:
@@ -448,7 +458,7 @@ for col, lbl_en, lbl_ar in HEATMAP_FACTORS[1:]:
         strongest_r = r_cand
         strongest_label = lbl_ar if ar else lbl_en
 
-current_lag = int(st.session_state["ei_lag"])
+current_lag = _coerce_lag(st.session_state.get("ei_lag"))
 lag_row = lag_df[lag_df["Lag (months)"] == current_lag].iloc[0]
 lag_r = lag_row["Pearson r"]
 lag_n = int(lag_row["Matched months (n)"])
