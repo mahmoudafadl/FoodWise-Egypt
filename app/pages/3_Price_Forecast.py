@@ -428,7 +428,7 @@ with card("pf_chart"):
 
     with st.expander(t("View historical price values", "عرض قيم الأسعار التاريخية")):
         hist_tbl = hist_12m[["date", "price", "mom_pct"]].copy()
-        hist_tbl["Month"] = pd.to_datetime(hist_tbl["date"]).dt.strftime("%b %Y")
+        hist_tbl["Month"] = pd.to_datetime(hist_tbl["date"]).map(lambda d: fmt_month(d, short=True))
         p_col = t("Actual Price (EGP)", "السعر (جنيه)")
         m_col = t("MoM Change (%)", "التغير الشهري (%)")
         hist_tbl = hist_tbl.rename(columns={"price": p_col, "mom_pct": m_col, "Month": t("Month", "الشهر")})[

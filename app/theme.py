@@ -676,9 +676,41 @@ div.block-container,
 div[data-testid="stAlert"],
 div[data-testid="stExpander"],
 div[data-testid="stChatMessage"],
-div[data-testid="stChatInput"] {
+div[data-testid="stChatInput"],
+div[data-testid="stCaptionContainer"],
+div[data-testid="stWidgetLabel"],
+div[data-testid="stMetric"] {
     direction: rtl;
     text-align: right;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ul,
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ol,
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] li,
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"],
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] p,
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ul,
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ol,
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] li {
+    direction: rtl !important;
+    text-align: right !important;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ul,
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ol,
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ul,
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ol {
+    padding-left: 0 !important;
+    padding-right: 1.4rem !important;
+}
+div[data-baseweb="select"],
+[data-testid="stSelectbox"],
+[data-testid="stSelectbox"] input,
+[data-testid="stSelectbox"] span {
+    direction: rtl !important;
+    text-align: right !important;
+}
+.footer-note {
+    text-align: center !important;
 }
 .hero p { margin-left: auto; margin-right: 0; }
 .fw-subcard {

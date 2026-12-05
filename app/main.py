@@ -313,7 +313,7 @@ with st.container(key="fw_card_ai_cta"):
     with ai_l:
         st.markdown(
             f"""
-            <div class="m-title" style="margin-bottom:.25rem;">{t("🤖 FoodWise AI Assistant (عربي / English)", "🤖 مساعد فود وايز الذكي (عربي / English)")}</div>
+            <div class="m-title" style="margin-bottom:.35rem;"><span style="margin-inline-end:0.4rem;display:inline-block;">🤖</span>{t("FoodWise AI Assistant (عربي / English)", "مساعد فود وايز الذكي (عربي / English)")}</div>
             <div class="m-desc">
                 {t(
                     "New to FoodWise Egypt? Ask our smart assistant in simple Arabic or English how the platform works, what each module shows, or check live price forecasts and risk alerts for any of the 57 commodities.",

@@ -363,7 +363,7 @@ with card("ar_table"):
                 t("Direction", "الاتجاه"): dir_vals,
                 t("Risk Level", "مستوى الخطر"): risk_vals,
                 t("Alert Reason", "سبب التنبيه"): table_df.apply(alert_reason, axis=1),
-                t("Forecast Month", "شهر التوقع"): table_df["forecast_month"].dt.strftime("%b %Y"),
+                t("Forecast Month", "شهر التوقع"): table_df["forecast_month"].map(lambda d: fmt_month(d, short=True)),
             }
         )
         st.dataframe(

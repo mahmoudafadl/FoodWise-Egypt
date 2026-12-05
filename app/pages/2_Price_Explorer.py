@@ -423,7 +423,11 @@ with card("pe_chart"):
 
     with st.expander(t("View chart data as a table", "عرض بيانات الرسم كجدول")):
         table_df = chart_df[["date", "filter_en", "category_en", "price", "mom_pct", "usd_sell_end"]].copy()
-        table_df["date"] = table_df["date"].dt.strftime("%Y-%m")
+        table_df["date"] = (
+            table_df["date"].map(lambda d: fmt_month(d, short=True))
+            if ar
+            else table_df["date"].dt.strftime("%Y-%m")
+        )
         if ar:
             table_df["filter_en"] = table_df["filter_en"].map(lambda x: item_label(x, item_ar_map))
             table_df["category_en"] = table_df["category_en"].map(cat_label)
