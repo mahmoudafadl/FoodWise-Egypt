@@ -26,7 +26,7 @@ from theme import (
 from utils import load_master_data
 
 st.set_page_config(
-    page_title="FoodWise Egypt | Food Price Intelligence",
+    page_title="فود وايز مصر | منصة ذكاء أسعار الغذاء",
     page_icon="🌾",
     layout="wide",
     initial_sidebar_state="expanded",

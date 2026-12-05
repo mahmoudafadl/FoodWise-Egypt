@@ -1,4 +1,6 @@
-# FoodWise Egypt — Food Price Intelligence & Early Warning System
+# فود وايز مصر (FoodWise Egypt) — منصة ذكاء أسعار الغذاء والإنذار المبكر
+
+**فود وايز مصر** هي منصة ذكية لمتابعة وتحليل وتوقع أسعار السلع الغذائية في مصر (57 سلعة أساسية)، من خلال دمج البيانات الرسمية مع مؤشرات الاقتصاد والطقس والتحديثات اليومية الحية، لتقديم توقعات الشهر القادم وتنبيهات المخاطر مبكراً.
 
 **FoodWise Egypt** is an end-to-end Data Science and Machine Learning decision-support system designed to monitor, analyze, and forecast food commodity price movements in Egypt. By integrating official historical food prices with macroeconomic shocks, multi-region agricultural climate data, automated daily live feeds, and explainable AI (XAI), the system provides next-month price forecasts, risk classifications, anomaly alerts, and transparent forecast drivers.
 
