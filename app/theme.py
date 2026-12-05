@@ -683,10 +683,18 @@ div[data-testid="stMetric"] {
     direction: rtl;
     text-align: right;
 }
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"],
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ul,
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ol,
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] li,
+[class*="st-key-card_"] .m-top,
+[class*="st-key-card_"] .m-title,
+[class*="st-key-card_"] .m-desc,
+.st-key-fw_card_ai_cta .m-title,
+.st-key-fw_card_ai_cta .m-desc,
+.section-title,
+.section-sub,
 div[data-testid="stExpander"] [data-testid="stMarkdownContainer"],
 div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] p,
 div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ul,
@@ -694,6 +702,14 @@ div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ol,
 div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] li {
     direction: rtl !important;
     text-align: right !important;
+}
+[class*="st-key-card_"] [data-testid="stElementContainer"],
+[class*="st-key-card_"] [data-testid="stMarkdownContainer"],
+[class*="st-key-card_"] .m-title,
+[class*="st-key-card_"] .m-desc,
+.section-title,
+.section-sub {
+    width: 100% !important;
 }
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ul,
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] ol,
@@ -709,6 +725,7 @@ div[data-baseweb="select"],
     direction: rtl !important;
     text-align: right !important;
 }
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] .footer-note,
 .footer-note {
     text-align: center !important;
 }

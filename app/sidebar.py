@@ -466,9 +466,16 @@ section[data-testid="stSidebar"] a[data-testid="stPageLink-NavLink"][aria-curren
     margin: -0.15rem auto -0.15rem -0.25rem;
     padding-right: 0;
 }
-.st-key-side_card {
-    direction: rtl;
-    text-align: right;
+.st-key-side_card,
+.st-key-side_card [data-testid="stMarkdownContainer"],
+.st-key-side_card .side-card-title,
+.st-key-side_card .side-card-desc {
+    direction: rtl !important;
+    text-align: right !important;
+    width: 100% !important;
+}
+.st-key-side_card .side-badge-row {
+    justify-content: flex-start !important;
 }
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"]::after,
 section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-NavLink"][aria-current="page"]::after {
