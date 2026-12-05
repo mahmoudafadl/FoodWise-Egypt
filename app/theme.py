@@ -849,6 +849,13 @@ def style_chart(
     return fig
 
 
-def footer(text: str = "FoodWise Egypt • Food Price Intelligence Platform") -> None:
+def footer(text: str | None = None) -> None:
     """Render the shared page footer."""
+    if text is None:
+        is_ar_active = st.session_state.get("fw_lang", "AR") == "AR"
+        text = (
+            "فود وايز مصر • منصة ذكاء أسعار الغذاء"
+            if is_ar_active
+            else "FoodWise Egypt • Food Price Intelligence Platform"
+        )
     st.markdown(f'<div class="footer-note">{html.escape(text)}</div>', unsafe_allow_html=True)

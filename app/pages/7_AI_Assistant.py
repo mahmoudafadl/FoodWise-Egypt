@@ -59,10 +59,10 @@ lang = get_lang()
 
 hero(
     t("🤖 SMART BILINGUAL GUIDE", "🤖 المرشد الذكي ثنائي اللغة"),
-    t("FoodWise <span>AI Assistant</span>", "مساعد <span>FoodWise</span> الذكي"),
+    t("FoodWise <span>AI Assistant</span>", "مساعد <span>فود وايز</span> الذكي"),
     t(
         "Ask anything about how FoodWise Egypt works, what each analytical page shows, or live food price forecasts and risks.",
-        "اسألني بالعربي أو بالإنجليزي عن فكرة مشروع FoodWise Egypt، وإزاي تستفيد من كل صفحة، أو عن توقعات أسعار السلع ومستويات الخطر.",
+        "اسألني بالعربي أو بالإنجليزي عن فكرة مشروع فود وايز مصر، وإزاي تستفيد من كل صفحة، أو عن توقعات أسعار السلع ومستويات الخطر.",
     ),
 )
 
@@ -110,7 +110,7 @@ if "ai_messages" not in st.session_state:
     st.session_state["ai_messages"] = []
 
 welcome_text = (
-    "أهلاً بك في **FoodWise Egypt** 🌾\n\n"
+    "أهلاً بك في **فود وايز مصر** 🌾\n\n"
     "أنا هنا علشان أشرحلك ببساطة فكرة المشروع، وإزاي تستخدم كل صفحة في الموقع، "
     "وأجاوبك بالأرقام الحقيقية عن أسعار الـ 57 سلعة وتوقعات الشهر القادم ومستويات الخطر.\n\n"
     "اسألني بالعربي أو بالإنجليزي، أو اختار أي سؤال جاهز من فوق!"
@@ -163,4 +163,4 @@ if prompt:
         {"role": "assistant", "content": answer, "source": source_lbl}
     )
 
-footer()
+footer(t("FoodWise Egypt • Food Price Intelligence Platform", "فود وايز مصر • منصة ذكاء أسعار الغذاء"))

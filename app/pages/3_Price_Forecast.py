@@ -505,4 +505,4 @@ with st.expander(t("Methodology & Forecasting Notes", "منهجية التنبؤ
             """
         )
 
-footer(t("FoodWise Egypt • Food Price Intelligence Platform", "FoodWise مصر • منصة ذكاء أسعار الغذاء"))
+footer(t("FoodWise Egypt • Food Price Intelligence Platform", "فود وايز مصر • منصة ذكاء أسعار الغذاء"))
