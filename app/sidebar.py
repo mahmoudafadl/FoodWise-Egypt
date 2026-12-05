@@ -1,7 +1,6 @@
 import inspect
 from pathlib import Path
 import streamlit as st
-import streamlit.components.v1 as components
 
 from i18n import LANG_LABELS, LANG_OPTIONS, get_lang, is_ar
 
@@ -19,10 +18,20 @@ NAV_ITEMS = [
 SIDEBAR_CSS = """
 <style>
 
-/* ---------- Hide Default Navigation ---------- */
-[data-testid="stSidebarNav"],
-div.element-container:has(iframe[height="0"]) {
+/* ---------- Hide Default Navigation & Zero-Space Script Frame ---------- */
+[data-testid="stSidebarNav"] {
     display: none !important;
+}
+div[data-testid="stElementContainer"]:has(iframe[tabindex="-1"]),
+div.element-container:has(iframe[tabindex="-1"]) {
+    position: fixed !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
 /* ---------- Sidebar Shell, Width & Viewport Layout ---------- */
@@ -557,7 +566,7 @@ def render_sidebar():
 
             st.page_link("pages/6_Alerts_and_Risk.py", label=btn_label, width="stretch")
 
-    components.html(
+    st.iframe(
         """
         <script>
         (function () {
@@ -619,5 +628,7 @@ def render_sidebar():
         })();
         </script>
         """,
-        height=0,
+        width=1,
+        height=1,
+        tab_index=-1,
     )
