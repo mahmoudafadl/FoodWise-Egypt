@@ -652,6 +652,12 @@ div[data-testid="stChatInput"] button:hover {
     }
 }
 
+.js-plotly-plot,
+.js-plotly-plot .plotly,
+.js-plotly-plot svg.main-svg,
+.js-plotly-plot .nsewdrag {
+    touch-action: pan-y !important;
+}
 .stSelectbox .react-aria-ComboBox > div,
 [data-testid="stSelectbox"] [role="group"] {
     background: #E5E5E5 !important;
@@ -880,6 +886,7 @@ def style_chart(
         plot_bgcolor=WHITE,
         font=dict(color=INK, size=12),
         hoverlabel=dict(bgcolor=INK, font=dict(color=WHITE)),
+        dragmode=False,
     )
     if height is not None:
         layout_kwargs["height"] = height
@@ -887,10 +894,12 @@ def style_chart(
         layout_kwargs["showlegend"] = show_legend
     fig.update_layout(**layout_kwargs)
     fig.update_xaxes(
+        fixedrange=True,
         tickfont=dict(color=GREY_LABEL, size=11),
         title_font=dict(color=INK, size=12),
     )
     fig.update_yaxes(
+        fixedrange=True,
         gridcolor="#EAEAEA",
         tickfont=dict(color=GREY_LABEL, size=11),
         title_font=dict(color=INK, size=12),
