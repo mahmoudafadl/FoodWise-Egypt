@@ -547,41 +547,40 @@ div[data-testid="stChatInput"] button:hover {
     div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
+        grid-auto-rows: auto !important;
+        column-gap: 10px !important;
+        row-gap: 12px !important;
         align-items: stretch !important;
         width: 100% !important;
-        margin-bottom: 0.65rem !important;
+        margin-bottom: 0.75rem !important;
     }
     div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"] {
         width: 100% !important;
         min-width: 0 !important;
         flex: none !important;
-        display: flex !important;
-        flex-direction: column !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stLayoutWrapper"],
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stVerticalBlock"],
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stElementContainer"],
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stMarkdown"],
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stMarkdownContainer"] {
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
     }
     div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"]:last-child:nth-child(odd) {
         grid-column: 1 / -1 !important;
     }
-    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"] > *,
-    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stLayoutWrapper"]:has(.kpi),
-    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stVerticalBlock"]:has(.kpi),
-    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stElementContainer"]:has(.kpi),
-    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stMarkdown"]:has(.kpi),
-    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stMarkdownContainer"]:has(.kpi) {
-        flex: 1 1 auto !important;
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100% !important;
-        min-height: 0 !important;
-    }
     .kpi {
-        height: 100% !important;
-        min-height: 92px;
+        height: 112px !important;
+        min-height: 112px !important;
         border-radius: 16px;
         padding: 12px 10px !important;
         margin-bottom: 0 !important;
         justify-content: space-between;
-        gap: 0.25rem;
+        gap: 0.2rem;
     }
     .kpi-label {
         font-size: 0.78rem !important;
@@ -601,19 +600,20 @@ div[data-testid="stChatInput"] button:hover {
         -webkit-box-orient: vertical;
     }
     .kpi-value {
-        font-size: clamp(1.08rem, 4.3vw, 1.26rem) !important;
+        font-size: clamp(1.06rem, 4.2vw, 1.24rem) !important;
         line-height: 1.2;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     .kpi-sub {
-        font-size: 0.72rem !important;
-        line-height: 1.3;
+        font-size: 0.71rem !important;
+        line-height: 1.28;
         white-space: normal !important;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
+        overflow: hidden;
     }
     div[data-testid="stMetric"] {
         border-radius: 16px;
