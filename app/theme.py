@@ -542,6 +542,87 @@ div[data-testid="stChatInput"] button:hover {
     padding: 0.9rem 0 0.4rem 0;
 }
 
+/* ---------- KPI & Metric 2-Column Mobile Grid (<= 768px) ---------- */
+@media (max-width: 768px) {
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        margin-bottom: 0.65rem !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"]:last-child:nth-child(odd) {
+        grid-column: 1 / -1 !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"] > *,
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stLayoutWrapper"]:has(.kpi),
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stVerticalBlock"]:has(.kpi),
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stElementContainer"]:has(.kpi),
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stMarkdown"]:has(.kpi),
+    div[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) [data-testid="stMarkdownContainer"]:has(.kpi) {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+    .kpi {
+        height: 100% !important;
+        min-height: 92px;
+        border-radius: 16px;
+        padding: 12px 10px !important;
+        margin-bottom: 0 !important;
+        justify-content: space-between;
+        gap: 0.25rem;
+    }
+    .kpi-label {
+        font-size: 0.78rem !important;
+        line-height: 1.25;
+        align-items: flex-start;
+        gap: 0.35rem;
+    }
+    .kpi-label .kpi-dot {
+        margin-top: 0.28rem;
+        width: 8px;
+        height: 8px;
+    }
+    .kpi-label span:last-child {
+        white-space: normal !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    .kpi-value {
+        font-size: clamp(1.08rem, 4.3vw, 1.26rem) !important;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .kpi-sub {
+        font-size: 0.72rem !important;
+        line-height: 1.3;
+        white-space: normal !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    div[data-testid="stMetric"] {
+        border-radius: 16px;
+        padding: 12px 10px !important;
+    }
+    div[data-testid="stMetricLabel"] p { font-size: 0.8rem !important; }
+    div[data-testid="stMetricValue"] { font-size: 1.25rem !important; }
+}
+
 /* ---------- Mobile Responsive Layout (~412px & <= 640px) ---------- */
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"],
@@ -610,23 +691,6 @@ div[data-testid="stChatInput"] button:hover {
         padding: 0.75rem 0.85rem;
         margin-bottom: 0.5rem;
     }
-
-    .kpi {
-        height: auto;
-        min-height: 86px;
-        border-radius: 18px;
-        padding: 0.82rem 0.95rem;
-        margin-bottom: 0.55rem;
-    }
-    .kpi-label { font-size: 0.78rem; }
-    .kpi-value { font-size: 1.35rem; }
-    .kpi-sub { font-size: 0.74rem; }
-
-    div[data-testid="stMetric"] {
-        border-radius: 14px;
-        padding: 0.6rem 0.8rem;
-    }
-    div[data-testid="stMetricValue"] { font-size: 1.3rem !important; }
 
     div.stButton > button,
     div[data-testid="stDownloadButton"] button {
