@@ -33,7 +33,7 @@ from theme import (
 from utils import load_master_data, load_weather_regions
 
 st.set_page_config(
-    page_title="Weather Impact | FoodWise Egypt",
+    page_title=t("Weather Impact | FoodWise Egypt", "تأثير الطقس | فود وايز مصر"),
     page_icon="🌦️",
     layout="wide",
     initial_sidebar_state="expanded",

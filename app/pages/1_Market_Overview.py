@@ -33,7 +33,7 @@ from theme import (
 from utils import load_alerts, load_master_data
 
 st.set_page_config(
-    page_title="Market Overview | FoodWise Egypt",
+    page_title=t("Market Overview | FoodWise Egypt", "نظرة عامة على السوق | فود وايز مصر"),
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",

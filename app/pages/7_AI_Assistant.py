@@ -17,7 +17,7 @@ from src import chatbot
 from theme import apply_theme, card, card_header, footer, hero
 
 st.set_page_config(
-    page_title="AI Assistant | FoodWise Egypt",
+    page_title=t("AI Assistant | FoodWise Egypt", "المساعد الذكي | فود وايز مصر"),
     page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded",

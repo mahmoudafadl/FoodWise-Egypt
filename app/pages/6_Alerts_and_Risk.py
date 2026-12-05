@@ -31,7 +31,7 @@ from theme import (
 from utils import load_alerts, load_master_data, load_risk_config, load_risk_summary
 
 st.set_page_config(
-    page_title="Alerts & Risk | FoodWise Egypt",
+    page_title=t("Alerts & Risk | FoodWise Egypt", "التنبيهات والمخاطر | فود وايز مصر"),
     page_icon="🚨",
     layout="wide",
     initial_sidebar_state="expanded",

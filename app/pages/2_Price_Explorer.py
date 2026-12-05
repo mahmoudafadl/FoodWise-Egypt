@@ -32,7 +32,7 @@ from theme import (
 from utils import load_master_data
 
 st.set_page_config(
-    page_title="Price Explorer | FoodWise Egypt",
+    page_title=t("Price Explorer | FoodWise Egypt", "مستكشف الأسعار | فود وايز مصر"),
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
