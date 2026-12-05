@@ -111,7 +111,9 @@ h3 { margin-top: .25rem !important; }
     margin-bottom: 1.25rem;
 }
 .hero .badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
     background: #D4F25E;
     color: #141414 !important;
     padding: .32rem .95rem;

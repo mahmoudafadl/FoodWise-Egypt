@@ -194,9 +194,19 @@ modules = [
     ),
 ]
 
+_EGYPT_FLAG_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="12" viewBox="0 0 18 12" '
+    'style="border-radius:2px;box-shadow:0 0 0 1px rgba(20,20,20,0.14);flex-shrink:0;">'
+    '<rect width="18" height="4" y="0" fill="#CE1126"/>'
+    '<rect width="18" height="4" y="4" fill="#FFFFFF"/>'
+    '<rect width="18" height="4" y="8" fill="#141414"/>'
+    '<polygon points="9,4.6 8.35,6.8 9.65,6.8" fill="#C09300"/>'
+    '</svg>'
+)
+
 hero(
-    t("🇪🇬 Egypt Food Market Intelligence", "🇪🇬 ذكاء سوق الغذاء المصري"),
-    t("🌾 FoodWise <span>Egypt</span>", "🌾 منصة <span>FoodWise</span> مصر"),
+    f'{_EGYPT_FLAG_SVG}<span>{t("Egypt Food Market Intelligence", "ذكاء سوق الغذاء المصري")}</span>',
+    t("🌾 FoodWise <span>Egypt</span>", "🌾 فود وايز <span>مصر</span>"),
     t(
         "An integrated food price intelligence platform providing insights into "
         "market trends, price forecasts, economic drivers, and potential risks across Egypt.",
