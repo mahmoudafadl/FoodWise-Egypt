@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 LANG_OPTIONS = ["EN", "AR"]
-LANG_LABELS = {"EN": "EN", "AR": "العربية"}
+LANG_LABELS = {"EN": "English", "AR": "العربية"}
 
 CATEGORY_AR = {
     "Vegetables & Fruits": "خضر وفاكهة",

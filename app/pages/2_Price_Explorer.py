@@ -302,7 +302,18 @@ with card("pe_filters"):
             key="pe_compare",
         )
     with c_right:
-        st.caption(f"📅 {fmt_month(start_date, short=True)} – {fmt_month(end_date, short=True)}")
+        st.markdown(
+            f'<div style="display:inline-flex;align-items:center;gap:0.42rem;color:#6B6B6B;font-size:0.84rem;font-weight:600;">'
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B6B6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">'
+            f'<rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>'
+            f'<line x1="16" y1="2" x2="16" y2="6"></line>'
+            f'<line x1="8" y1="2" x2="8" y2="6"></line>'
+            f'<line x1="3" y1="10" x2="21" y2="10"></line>'
+            f'</svg>'
+            f'<span>{fmt_month(start_date, short=True)} – {fmt_month(end_date, short=True)}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
     selected_series = [selected_commodity]
     if compare_enabled:
