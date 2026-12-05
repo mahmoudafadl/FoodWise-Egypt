@@ -26,9 +26,16 @@ st.set_page_config(
 CHAT_CSS = """
 <style>
 div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
-    direction: auto;
-    unicode-bidi: plaintext;
     line-height: 1.68;
+}
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] li {
+    unicode-bidi: plaintext;
+    text-align: start;
+}
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] ul,
+div[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] ol {
+    padding-inline-start: 1.35rem;
 }
 </style>
 """
@@ -75,7 +82,7 @@ with card("ai_intro"):
                 f"Connected to {snapshot['n_commodities']} commodities ({snapshot['date_min']} – {snapshot['date_max']}) · Forecast target: {snapshot['forecast_month']}",
                 f"متصل ببيانات {snapshot['n_commodities']} سلعة ({snapshot['date_min']} – {snapshot['date_max']}) · التوقع الحالي: {snapshot['forecast_month']}",
             ),
-            badge="GEMINI LIVE" if api_key else t("OFFLINE MODE", "الوضع المحلي"),
+            badge=t("LIVE AI GUIDE", "متصل ببيانات المنصة") if api_key else t("OFFLINE MODE", "الوضع المحلي"),
             badge_variant="lime" if api_key else "neutral",
         )
     with h_r:
@@ -127,8 +134,6 @@ with st.chat_message("assistant"):
 for msg in st.session_state["ai_messages"]:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
-        if msg["role"] == "assistant" and msg.get("source"):
-            st.caption(f"{t('Source', 'المصدر')}: {msg['source']}")
 
 user_input = st.chat_input(
     t(
@@ -157,7 +162,6 @@ if prompt:
                 lang=lang,
             )
         st.markdown(answer)
-        st.caption(f"{t('Source', 'المصدر')}: {source_lbl}")
 
     st.session_state["ai_messages"].append(
         {"role": "assistant", "content": answer, "source": source_lbl}
