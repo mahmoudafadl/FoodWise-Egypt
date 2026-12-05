@@ -163,10 +163,10 @@ section[data-testid="stSidebar"] div[data-testid="stButtonGroup"] button[kind="s
 .side-logo {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.55rem;
     min-height: 36px;
     padding-right: 2.35rem;
-    font-size: 1.32rem;
+    font-size: 1.12rem;
     font-weight: 800;
     color: #FFFFFF;
     letter-spacing: -0.4px;
@@ -415,7 +415,7 @@ section[data-testid="stSidebar"] .st-key-side_card a[data-testid="stPageLink-Nav
         gap: 0.32rem !important;
     }
     .side-logo {
-        font-size: 1.22rem;
+        font-size: 1.06rem;
         margin-bottom: 0.25rem;
     }
     .side-logo-icon {
@@ -502,7 +502,7 @@ def render_sidebar():
         st.markdown(
             '<div class="side-logo">'
             '<div class="side-logo-icon">🌾</div>'
-            'FoodWise</div>',
+            'FoodWise Egypt</div>',
             unsafe_allow_html=True,
         )
 
