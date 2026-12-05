@@ -94,7 +94,7 @@ with card("ai_intro"):
     quick_prompts = (
         [
             "اشرحلي فكرة المشروع ببساطة وإزاي بيساعد المستخدم العادي؟",
-            "إيه الموجود في كل صفحة من صفحات الموقع الستة؟",
+            "إيه الموجود في كل وحدة تحليلية من وحدات المنصة؟",
             "إيه أكتر السلع المتوقع سعرها يزيد الشهر الجاي؟",
             "قولي حالة السوق والدولار والتضخم حالياً بالأرقام",
         ]
@@ -123,7 +123,7 @@ welcome_text = (
     "اسألني بالعربي أو بالإنجليزي، أو اختار أي سؤال جاهز من فوق!"
     if ar
     else "Welcome to **FoodWise Egypt** 🌾\n\n"
-    "I can explain how the platform works in plain language, walk you through each of the 6 modules, "
+    "I can explain how the platform works in plain language, walk you through each of the analytical modules, "
     "and answer questions using live figures across all **57 tracked food commodities**, next-month forecasts, and risk alerts.\n\n"
     "Pick a quick question above or type your own below!"
 )

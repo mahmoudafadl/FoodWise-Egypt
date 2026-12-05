@@ -128,6 +128,7 @@ def render_drivers_chart(drivers_df: pd.DataFrame) -> go.Figure:
     if is_ar():
         disp["Driver"] = disp["Driver"].map(lambda d: DRIVER_AR.get(d, d))
     colors = [ORANGE if v >= 0 else INK for v in disp["Value"]]
+    unit_pp = t("pp", "نقطة مئوية")
     fig = go.Figure(
         go.Bar(
             x=disp["Value"],
@@ -135,8 +136,9 @@ def render_drivers_chart(drivers_df: pd.DataFrame) -> go.Figure:
             orientation="h",
             marker_color=colors,
             text=[f"{v:+.2f}%" for v in disp["Value"]],
+            customdata=[f"{v:+.3f} {unit_pp}" for v in disp["Value"]],
             textposition="outside",
-            hovertemplate=f"<b>%{{y}}</b><br>{t('Contribution', 'المساهمة')}: <b>%{{x:+.3f}} pp</b><extra></extra>",
+            hovertemplate=f"<b>%{{y}}</b><br>{t('Contribution', 'المساهمة')}: <b>%{{customdata}}</b><extra></extra>",
         )
     )
     bound = max(float(disp["Value"].abs().max()), 0.5) * 1.25

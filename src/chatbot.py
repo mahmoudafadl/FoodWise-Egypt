@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 import pandas as pd
@@ -298,28 +299,31 @@ def offline_fallback_answer(question: str, snapshot: dict[str, Any], lang: str =
             f"📅 Latest market month: `{snapshot['date_max']}` | Active forecast target: **{snapshot['forecast_month']}**."
         )
     return (
-        "🌾 **أهلاً بك في FoodWise Egypt!**\n\n"
+        "🌾 **أهلاً بك في فود وايز مصر (FoodWise Egypt)!**\n\n"
         "المنصة بتساعد المستهلكين والتجار وصناع القرار يتابعوا **57 سلعة غذائية أساسية في مصر** "
         "ويتوقعوا أسعار الشهر الجاي مع تنبيهات مبكرة للمخاطر.\n\n"
-        "**إزاي تستخدم الصفحات ببساطة؟**\n"
-        "1. **Market Overview**: صورة سريعة لحالة السوق وأكتر السلع تحركاً.\n"
-        "2. **Price Explorer**: تتابع تاريخ سعر أي سلعة وتقارنها بسلع تانية.\n"
-        "3. **Price Forecast**: تعرف السعر المتوقع للشهر الجاي وأهم الأسباب (SHAP).\n"
-        "4. **Economic Impact**: تشوف علاقة الأسعار بالدولار والتضخم والفائدة.\n"
-        "5. **Weather Impact**: تراقب الحرارة والأمطار في 4 مناطق زراعية ومقارنتها بالأسعار.\n"
-        "6. **Alerts & Risk**: رادار للسلع اللي عليها تنبيه أو خطر ارتفاع.\n\n"
+        "**إزاي تستخدم صفحات المنصة؟**\n"
+        "1. **نظرة عامة على السوق (Market Overview)**: صورة سريعة لحالة السوق وأكتر السلع تحركاً.\n"
+        "2. **مستكشف الأسعار (Price Explorer)**: تتابع تاريخ سعر أي سلعة وتقارنها بسلع تانية.\n"
+        "3. **توقعات الأسعار (Price Forecast)**: تعرف السعر المتوقع للشهر الجاي وأهم الأسباب (SHAP).\n"
+        "4. **التأثير الاقتصادي (Economic Impact)**: تشوف علاقة الأسعار بالدولار والتضخم والفائدة.\n"
+        "5. **تأثير الطقس (Weather Impact)**: تراقب الحرارة والأمطار في 4 مناطق زراعية ومقارنتها بالأسعار.\n"
+        "6. **التنبيهات والمخاطر (Alerts & Risk)**: رادار للسلع اللي عليها تنبيه أو خطر ارتفاع.\n"
+        "7. **المساعد الذكي (AI Assistant)**: تشرحلك فكرة المشروع والأرقام باللغة العربية أو الإنجليزية.\n\n"
         f"📅 آخر بيانات بالسوق: `{snapshot['date_max']}` | التوقع الحالي لشهر: **{snapshot['forecast_month']}**."
     )
 
 
+_CODE_RE = re.compile(
+    r"\b(python|script|coding|code|javascript|typescript|sql|html|programming|source\s+code|project\s+files)\b"
+)
+
+
 def _is_code_request(question: str) -> bool:
-    """Detect explicit requests to write programming code or scripts."""
+    """Detect explicit requests to write programming code, scripts, or list internal files."""
     q = question.lower()
-    code_markers = (
-        "كود", "بايثون", "برمجة", "سكريبت", "اكتبلي", "ملفات المشروع",
-        "write code", "python code", "write a script", "sql query", "javascript", "html code",
-    )
-    return any(m in q for m in code_markers)
+    ar_markers = ("كود", "بايثون", "برمجة", "سكريبت", "اكتبلي", "ملفات المشروع")
+    return any(m in q for m in ar_markers) or bool(_CODE_RE.search(q))
 
 
 def ask_foodwise_assistant(

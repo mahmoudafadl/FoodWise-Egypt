@@ -150,7 +150,7 @@ def render_risk_heatmap(
     if selected_category != "All categories" and selected_category in categories:
         categories = [c for c in categories if c != selected_category] + [selected_category]
 
-    x_labels = [pd.Timestamp(dt).strftime("%b %Y") for dt in window_dates]
+    x_labels = [fmt_month(pd.Timestamp(dt), short=True) for dt in window_dates]
     y_labels = [
         f"★ {cat_label(cat)}" if (selected_category != "All categories" and cat == selected_category) else cat_label(cat)
         for cat in categories
