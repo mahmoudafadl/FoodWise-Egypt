@@ -224,6 +224,18 @@ def compute_lag_correlations(
     return pd.DataFrame(rows)
 
 
+def select_best_lag(lag_df: pd.DataFrame, fallback: int = 2) -> int:
+    """Return the lag with the highest valid |Pearson r|, or `fallback` if all are invalid."""
+    if lag_df.empty or "Pearson r" not in lag_df.columns:
+        return fallback
+    r_num = pd.to_numeric(lag_df["Pearson r"], errors="coerce")
+    valid_idx = r_num.dropna().index
+    if len(valid_idx) == 0:
+        return fallback
+    best_idx = r_num.loc[valid_idx].abs().idxmax()
+    return int(lag_df.loc[best_idx, "Lag (months)"])
+
+
 def render_lag_chart(lag_df: pd.DataFrame, selected_lag: int) -> go.Figure:
     """Render a Plotly bar chart of lag correlations (0–6 months), highlighting selected_lag."""
     y_vals = [0.0 if pd.isna(v) else float(v) for v in lag_df["Pearson r"]]
@@ -303,7 +315,8 @@ def _coerce_lag(val: object) -> int:
     return 2
 
 
-st.session_state["ei_lag"] = _coerce_lag(st.session_state.get("ei_lag"))
+if "ei_lag" in st.session_state:
+    st.session_state["ei_lag"] = _coerce_lag(st.session_state["ei_lag"])
 
 
 def _reset_filters() -> None:
@@ -313,7 +326,8 @@ def _reset_filters() -> None:
     st.session_state["ei_start"] = default_5y_start
     st.session_state["ei_end"] = latest_date
     st.session_state["ei_horizon"] = "5 years"
-    st.session_state["ei_lag"] = 2
+    st.session_state.pop("ei_lag", None)
+    st.session_state.pop("ei_lag_context", None)
 
 
 def _apply_horizon() -> None:
@@ -436,6 +450,10 @@ lag_df = compute_lag_correlations(
     indicator_col=ind_col,
     max_lag=6,
 )
+lag_context = (selected_commodity, ind_col, pd.Timestamp(start_date), pd.Timestamp(end_date))
+if "ei_lag" not in st.session_state or st.session_state.get("ei_lag_context") != lag_context:
+    st.session_state["ei_lag"] = select_best_lag(lag_df, fallback=2)
+    st.session_state["ei_lag_context"] = lag_context
 
 section_header(
     t("Relationships at a glance", "نظرة سريعة على العلاقات"),
