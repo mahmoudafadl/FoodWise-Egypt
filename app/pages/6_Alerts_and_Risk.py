@@ -102,8 +102,9 @@ def render_anomaly_chart(item_rows: pd.DataFrame, name_disp: str) -> go.Figure:
             x=item_rows["date"],
             y=item_rows["price"],
             name=f"{name_disp} ({unit_lbl})",
-            mode="lines",
-            line=dict(color=INK, width=2.4, shape="spline", smoothing=0.35),
+            mode="lines+markers",
+            line=dict(color=INK, width=2.4),
+            marker=dict(size=4.5, color=INK),
             hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Price', 'السعر')}: <b>%{{y:.2f}} {unit_lbl}</b><extra></extra>",
         )
     )
@@ -129,14 +130,17 @@ def render_anomaly_chart(item_rows: pd.DataFrame, name_disp: str) -> go.Figure:
             hovertemplate=f"<b>%{{x|%b %Y}}</b><br>{t('Strange recent pattern', 'نمط غير مألوف')}<extra></extra>",
         )
     )
+    y_min = float(item_rows["price"].min())
+    y_max = float(item_rows["price"].max())
+    pad = max((y_max - y_min) * 0.14, 1.0)
     fig.update_layout(
-        margin=dict(l=12, r=12, t=24, b=12),
+        margin=dict(l=12, r=12, t=32, b=12),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         xaxis=dict(title=t("Month", "الشهر"), showgrid=False, tickformat="%b %Y"),
-        yaxis=dict(title=t("Price (EGP)", "السعر (جنيه)"), zeroline=False),
+        yaxis=dict(title=t("Price (EGP)", "السعر (جنيه)"), range=[max(0.0, y_min - pad), y_max + pad], zeroline=False),
     )
-    return style_chart(fig, height=290)
+    return style_chart(fig, height=295)
 
 
 # ---------------------------------------------------------------------------
@@ -186,6 +190,7 @@ def _reset_filters() -> None:
     st.session_state["ar_start"] = default_1y_start
     st.session_state["ar_end"] = latest_date
     st.session_state["ar_only_alerts"] = True
+    st.session_state.pop("ar_review_comm", None)
 
 
 def _sync_manual_dates() -> None:
@@ -195,7 +200,10 @@ def _sync_manual_dates() -> None:
 
 def _month_label(d: pd.Timestamp) -> str:
     base = fmt_month(d)
-    return base + (t(" (live forecast)", " (التوقع الحالي)") if d == latest_date else "")
+    if d != latest_date:
+        return base
+    next_lbl = fmt_month(d + pd.DateOffset(months=1), short=True)
+    return f"{base} " + t(f"(forecasts {next_lbl})", f"(توقع {next_lbl})")
 
 
 active_cat = st.session_state["ar_category"]
@@ -400,11 +408,28 @@ with bot_r:
             badge_variant="ink",
         )
         review_options = sorted(snapshot_df["filter_en"].unique().tolist())
+        if selected_commodity != "All commodities" and selected_commodity in review_options:
+            default_review_comm = selected_commodity
+            st.session_state["ar_review_comm"] = selected_commodity
+        else:
+            anom_counts = (
+                scoped_window.assign(_anom=scoped_window["unusual_change"] | scoped_window["strange_month"])
+                .groupby("filter_en")["_anom"]
+                .sum()
+                .to_dict()
+            )
+            snap_alerts = set(snapshot_df.loc[snapshot_df["is_alert"], "filter_en"].tolist())
+            default_review_comm = max(
+                review_options,
+                key=lambda c: (int(anom_counts.get(c, 0)), c in snap_alerts, c == review_options[0]),
+            )
+        if "ar_review_comm" not in st.session_state or st.session_state["ar_review_comm"] not in review_options:
+            st.session_state["ar_review_comm"] = default_review_comm
+
         review_comm = st.selectbox(
             t("Commodity under review", "السلعة قيد المراجعة"),
             options=review_options,
             format_func=lambda x: item_label(x, item_ar_map),
-            index=0,
             key="ar_review_comm",
         )
         item_rows = scoped_window[scoped_window["filter_en"] == review_comm].sort_values("date")
@@ -412,6 +437,14 @@ with bot_r:
             st.info(t("No price observations available for the selected commodity and date range.", "لا توجد قراءات متاحة لهذه السلعة في النطاق المحدد."))
         else:
             st.plotly_chart(render_anomaly_chart(item_rows, item_label(review_comm, item_ar_map)), width="stretch", config={"displayModeBar": False})
+            n_flagged = int((item_rows["unusual_change"] | item_rows["strange_month"]).sum())
+            if n_flagged == 0:
+                st.caption(
+                    t(
+                        "No Z-score or Isolation Forest anomaly flags were triggered for this commodity in the selected date range.",
+                        "لم تُرصد أي إشارات شذوذ (Z-score أو Isolation Forest) لهذه السلعة في النطاق الزمني المحدد.",
+                    )
+                )
 
 st.info(
     t(

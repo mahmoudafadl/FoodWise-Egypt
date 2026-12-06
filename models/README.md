@@ -90,12 +90,12 @@ All changes are in **percent** (3.5 means +3.5%) and all prices in **EGP**.
 | `driver_3` | Third driver group |
 | `driver_3_value` | Its contribution, in % points |
 
-## `alerts.csv` (4845 rows)
+## `alerts.csv` (5130 rows)
 
 | Column | Meaning |
 |---|---|
-| `source` | `backtest` (out-of-sample history) or `live` (the current forecast) |
-| `split` | Same as in `oof_predictions.csv` (`live` for the current forecast) |
+| `source` | `backtest` (official out-of-sample history) or `live` (completed post-OOF months + current live forecast) |
+| `split` | Same as in `oof_predictions.csv` (`live_history` for completed post-OOF months, `live` for the latest month) |
 | `filter_id` | Item id |
 | `filter_en` | Item name |
 | `category_en` | Food category |

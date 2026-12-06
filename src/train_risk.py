@@ -176,25 +176,15 @@ def make_sentence(pred, drivers):
 
 
 # ------------------------------------------------------------------ tables
-def build_risk_table(master, bundle, signals, config, feature_groups):
-    """One row per item: forecast for the month after the last data month."""
-    inference = F.build_features(master, is_inference=True, categories=bundle["categories"])
-    latest = F.latest_inference_rows(inference).reset_index(drop=True)
-    pipeline = bundle["pipelines"][bundle["best_model"]]
-    X_now = latest[bundle["features"]]
-    pred = pipeline.predict(X_now)
-
-    explainer = shap.TreeExplainer(pipeline.named_steps["model"])
-    grouped, _ = explain_forecast(pipeline, explainer, X_now, feature_groups)
-
-    last_date = master["date"].max()
-    now = signals[signals["date"] == last_date].set_index("filter_id")
-    history = signals.dropna(subset=IF_FEATURES)
-    train = history[history["date"] < last_date]
+def _score_inference_month(rows: pd.DataFrame, pred: np.ndarray, signals: pd.DataFrame,
+                           history: pd.DataFrame, config: dict, dt: pd.Timestamp) -> pd.DataFrame:
+    """Compute next-month forecast, risk level, 80% error range, Z-score and Isolation Forest flags for one month."""
+    now = signals[signals["date"] == dt].set_index("filter_id")
+    train = history[history["date"] < dt]
     iso = IsolationForest(n_estimators=200, random_state=42).fit(train[IF_FEATURES])
     if_threshold = float(np.quantile(-iso.score_samples(train[IF_FEATURES]), IF_ALERT_QUANTILE))
 
-    t = latest[["filter_id", "filter_en", "category_en", "date", "price"]].rename(columns={"date": "last_data_month"}).copy()
+    t = rows[["filter_id", "filter_en", "category_en", "date", "price"]].rename(columns={"date": "last_data_month"}).copy()
     t["forecast_month"] = t["last_data_month"] + pd.DateOffset(months=1)
     t["group"] = get_group(t["category_en"])
     t["pred_mom_pct"] = pred
@@ -210,10 +200,51 @@ def build_risk_table(master, bundle, signals, config, feature_groups):
     t["unusual_change"] = t["z_score"].abs() >= Z_ALERT
     t["if_score"] = -iso.score_samples(now.loc[t["filter_id"], IF_FEATURES])
     t["strange_month"] = t["if_score"] >= if_threshold
+    return t
+
+
+def build_risk_table(master, bundle, signals, config, feature_groups, inference=None):
+    """One row per item: forecast for the month after the last data month."""
+    if inference is None:
+        inference = F.build_features(master, is_inference=True, categories=bundle["categories"])
+    latest = F.latest_inference_rows(inference, selected=bundle["features"]).reset_index(drop=True)
+    pipeline = bundle["pipelines"][bundle["best_model"]]
+    X_now = latest[bundle["features"]]
+    pred = pipeline.predict(X_now)
+
+    explainer = shap.TreeExplainer(pipeline.named_steps["model"])
+    grouped, _ = explain_forecast(pipeline, explainer, X_now, feature_groups)
+
+    last_date = master["date"].max()
+    history = signals.dropna(subset=IF_FEATURES)
+    t = _score_inference_month(latest, pred, signals, history, config, last_date)
 
     drivers = [top_drivers(grouped.iloc[i]) for i in range(len(t))]
     t["explanation"] = [make_sentence(p, dr) for p, dr in zip(pred, drivers)]
     return t, drivers
+
+
+def build_post_oof_alerts(master, bundle, signals, config, oof_max_date, inference=None):
+    """Score every completed month strictly between oof_max_date and the latest month so alerts.csv stays continuous."""
+    if inference is None:
+        inference = F.build_features(master, is_inference=True, categories=bundle["categories"])
+    last_date = master["date"].max()
+    pipeline = bundle["pipelines"][bundle["best_model"]]
+    history = signals.dropna(subset=IF_FEATURES)
+    post_dates = sorted(d for d in master["date"].unique() if oof_max_date < pd.Timestamp(d) < last_date)
+    frames = []
+    for dt in post_dates:
+        dt_ts = pd.Timestamp(dt)
+        rows = inference[inference["date"] == dt_ts].sort_values("filter_id").reset_index(drop=True)
+        if rows.empty or rows[bundle["features"]].isna().any().any():
+            continue
+        pred = pipeline.predict(rows[bundle["features"]])
+        scored = _score_inference_month(rows, pred, signals, history, config, dt_ts)
+        scored = scored.rename(columns={"last_data_month": "date"})
+        scored["source"], scored["split"] = "live", "live_history"
+        scored["actual_next_change"], scored["surge_happened"] = np.nan, np.nan
+        frames.append(scored)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
 def flatten_drivers(table, drivers):
@@ -230,8 +261,8 @@ ALERT_COLUMNS = ["source", "split", "filter_id", "filter_en", "category_en", "gr
                  "z_score", "unusual_change", "if_score", "strange_month", "actual_next_change", "surge_happened", "is_alert"]
 
 
-def build_alerts(d, risk_table, config, pred_col):
-    """History (out-of-sample backtest) + the live forecast. date = month the forecast was made, forecast_month = month it is about."""
+def build_alerts(d, risk_table, config, pred_col, post_oof_history=None):
+    """History (out-of-sample backtest + completed post-OOF months) + the live forecast."""
     h = d.rename(columns={pred_col: "pred_mom_pct", "last_change": "change_this_month", "z": "z_score"}).copy()
     h["source"] = "backtest"
     h["forecast_month"] = h["date"] + pd.DateOffset(months=1)
@@ -247,10 +278,15 @@ def build_alerts(d, risk_table, config, pred_col):
     live["source"], live["split"] = "live", "live"
     live["actual_next_change"], live["surge_happened"] = np.nan, np.nan
 
-    alerts = pd.concat([h[[c for c in ALERT_COLUMNS if c in h.columns and c != "is_alert"]],
-                        live[[c for c in ALERT_COLUMNS if c in live.columns and c != "is_alert"]]], ignore_index=True)
+    keep_cols = [c for c in ALERT_COLUMNS if c != "is_alert"]
+    parts = [h[[c for c in keep_cols if c in h.columns]]]
+    if post_oof_history is not None and not post_oof_history.empty:
+        parts.append(post_oof_history[[c for c in keep_cols if c in post_oof_history.columns]])
+    parts.append(live[[c for c in keep_cols if c in live.columns]])
+
+    alerts = pd.concat(parts, ignore_index=True)
     alerts["is_alert"] = (alerts["risk_level"] != "Low") | alerts["unusual_change"]
-    return alerts[ALERT_COLUMNS].sort_values(["date", "filter_id"]).reset_index(drop=True)
+    return alerts[ALERT_COLUMNS].drop_duplicates(subset=["date", "filter_id"], keep="last").sort_values(["date", "filter_id"]).reset_index(drop=True)
 
 
 # ------------------------------------------------------------------ checks and main
@@ -266,6 +302,7 @@ def check_outputs(risk_table, drivers, alerts, config):
     assert alerts[["pred_mom_pct", "risk_level", "direction"]].notna().all().all()
     assert (alerts.loc[alerts["source"] == "backtest", "actual_next_change"].notna()).all()
     assert set(alerts["source"]) == {"backtest", "live"}
+    assert alerts.duplicated(["date", "filter_id"]).sum() == 0
     assert config["risk_cutoffs"]["Veg"]["high"] > config["risk_cutoffs"]["Veg"]["medium"]
 
 
@@ -283,8 +320,10 @@ def run_all(root=None, save=True):
     signals = compute_signals(master)
     d = add_oof_signals(oof, signals, pred_col)
     config = fit_config(d, pred_col, bundle["best_model"], master["date"].max())
-    risk_table, drivers = build_risk_table(master, bundle, signals, config, feature_groups)
-    alerts = build_alerts(d, risk_table, config, pred_col)
+    inference = F.build_features(master, is_inference=True, categories=bundle["categories"])
+    risk_table, drivers = build_risk_table(master, bundle, signals, config, feature_groups, inference=inference)
+    post_oof = build_post_oof_alerts(master, bundle, signals, config, oof["date"].max(), inference=inference)
+    alerts = build_alerts(d, risk_table, config, pred_col, post_oof_history=post_oof)
     check_outputs(risk_table, drivers, alerts, config)
 
     summary = flatten_drivers(risk_table, drivers)

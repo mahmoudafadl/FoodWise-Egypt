@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import sys
 import unittest
 
@@ -15,6 +16,7 @@ from src import chatbot
 from src import features as F
 from src import live_api
 from src import pipeline_update
+from src import train_risk
 
 
 class TestFoodWisePipeline(unittest.TestCase):
@@ -98,12 +100,20 @@ class TestFoodWisePipeline(unittest.TestCase):
         rs = pd.read_csv(ROOT_DIR / "models/risk_summary.csv")
         lf = pd.read_csv(ROOT_DIR / "models/latest_forecast.csv")
         alerts = pd.read_csv(ROOT_DIR / "models/alerts.csv")
+        oof = pd.read_csv(ROOT_DIR / "models/oof_predictions.csv")
         self.assertEqual(len(rs), 57)
         self.assertEqual(len(lf), 57)
         self.assertEqual(int(rs.isna().sum().sum()), 0)
         self.assertEqual(set(alerts["source"].unique()), {"backtest", "live"})
         merged = rs[["filter_en", "pred_mom_pct"]].merge(lf[["filter_en", "pred_mom_pct"]], on="filter_en")
         self.assertTrue((merged["pred_mom_pct_x"] - merged["pred_mom_pct_y"]).abs().max() < 1e-6)
+
+        alert_dates = pd.to_datetime(alerts["date"])
+        expected_months = pd.date_range(alert_dates.min(), alert_dates.max(), freq="MS")
+        self.assertEqual(sorted(alert_dates.unique().tolist()), expected_months.tolist())
+        self.assertEqual(len(alerts), len(expected_months) * 57)
+        self.assertEqual(pd.to_datetime(alerts.loc[alerts["source"] == "backtest", "date"]).max(), pd.to_datetime(oof["date"]).max())
+        self.assertTrue(alerts.loc[alerts["source"] == "backtest", "actual_next_change"].notna().all())
 
     def test_december_live_to_january_forecast_dry_run(self) -> None:
         """Verify data/live/ December logs aggregate and predict January 2027 in-memory with zero NaNs."""
@@ -131,6 +141,17 @@ class TestFoodWisePipeline(unittest.TestCase):
         self.assertEqual(len(fc_jan), 57)
         self.assertEqual(pd.Timestamp(fc_jan["last_data_month"].iloc[0]), pd.Timestamp("2026-12-01"))
         self.assertFalse(fc_jan["pred_price"].isna().any())
+
+        # Rolling into Dec 2026 must preserve all continuous post-OOF months (2026-06..2026-11)
+        m2_sorted = m2.copy()
+        m2_sorted["date"] = pd.to_datetime(m2_sorted["date"])
+        m2_sorted = m2_sorted.sort_values(["filter_id", "date"]).reset_index(drop=True)
+        cfg = json.loads((ROOT_DIR / "models/risk_config.json").read_text())
+        oof_max = pd.to_datetime(pd.read_csv(ROOT_DIR / "models/oof_predictions.csv")["date"]).max()
+        sigs2 = train_risk.compute_signals(m2_sorted)
+        post_oof = train_risk.build_post_oof_alerts(m2_sorted, self.bundle, sigs2, cfg, oof_max)
+        post_months = sorted(pd.to_datetime(post_oof["date"]).unique().tolist())
+        self.assertEqual(post_months, pd.date_range("2026-06-01", "2026-11-01", freq="MS").tolist())
 
     def test_chatbot_snapshot_and_offline_fallback(self) -> None:
         """Verify chatbot snapshot loads all 57 items and offline fallback answers Arabic queries."""
