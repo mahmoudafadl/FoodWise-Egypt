@@ -109,7 +109,7 @@ The interface defaults to **Arabic (RTL)** (`app/i18n.py`) with instant switchin
 │   ├── months 7 to 12 - 2026/    # H2 2026 macro & regional weather sources (Jul–Nov 2026)
 │   ├── live/                     # Daily collected USD/EGP and 4-region weather CSV logs
 │   └── processed/                # Unified master datasets read by the app and pipeline
-├── docs/                         # GitHub Pages Arabic Open Graph preview card & redirect
+├── docs/                         # Capstone docs (planning, schema, UI/UX) & GitHub Pages OG preview card
 ├── models/                       # Serialized model bundle, metadata, OOF backtest, risk & alert tables
 ├── notebooks/                    # Step-by-step audit, EDA, feature engineering/selection, modeling, XAI
 ├── scripts/                      # ETL builders (`build_dataset.py`), daily collector & monthly runner
