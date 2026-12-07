@@ -27,6 +27,12 @@ THEME_CSS = """
 .stApp, [data-testid="stAppViewContainer"] { background: #F4F4F4; color: #141414; }
 [data-testid="stHeader"] {
     background: transparent !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+[data-testid="stHeader"]:has(button[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"]) {
     height: 2.75rem !important;
     min-height: 2.75rem !important;
 }
@@ -70,21 +76,50 @@ button[data-testid="stExpandSidebarButton"] svg,
 /* Page frame: single source of truth for outer margins on every page. */
 [data-testid="stMainBlockContainer"],
 div.block-container {
-    padding-top: 0.2rem !important;
+    padding-top: 1.0rem !important;
     padding-bottom: 1.75rem !important;
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
     max-width: 1520px;
 }
+.stApp:has(button[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"]) [data-testid="stMainBlockContainer"],
+.stApp:has(button[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"]) div.block-container {
+    padding-top: 1.25rem !important;
+}
 @media (max-width: 768px) {
     [data-testid="stMainBlockContainer"],
     div.block-container {
-        padding-top: 0.15rem !important;
         padding-left: 0.9rem !important;
         padding-right: 0.9rem !important;
     }
+    .stApp:has(button[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"]) [data-testid="stMainBlockContainer"],
+    .stApp:has(button[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"]) div.block-container {
+        padding-top: 1.25rem !important;
+    }
 }
-footer, #MainMenu { visibility: hidden; }
+/* Collapse vertical flex gaps caused by hidden <style>-only markdown blocks */
+.stApp [data-testid="stMainBlockContainer"] div[data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] > [data-testid="stMarkdownContainer"] > style:only-child) {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+/* Hide Streamlit toolbar actions (GitHub/Fork/Share/Deploy), menus & branding badges
+   while keeping [data-testid="stExpandSidebarButton"] and [data-testid="stStatusWidget"] intact. */
+[data-testid="stToolbarActions"],
+[data-testid="stHeaderActionElements"],
+[data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"],
+[data-testid="stDecoration"],
+[data-testid="manage-app-button"],
+[class*="viewerBadge_container"],
+[class*="viewerBadge_link"],
+[class*="_profileContainer_"],
+[class*="_profilePreview_"],
+footer,
+#MainMenu {
+    display: none !important;
+    visibility: hidden !important;
+}
 
 h1, h2, h3, h4 {
     color: #141414 !important;
@@ -627,7 +662,6 @@ div[data-testid="stChatInput"] button:hover {
 @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"],
     div.block-container {
-        padding-top: 0.15rem !important;
         padding-bottom: 1.1rem !important;
         padding-left: 0.65rem !important;
         padding-right: 0.65rem !important;
@@ -814,15 +848,20 @@ div[data-baseweb="select"],
 """
 
 
+def _strip_style_tags(css: str) -> str:
+    return css.replace("<style>", "").replace("</style>", "").strip()
+
+
 def apply_theme(extra_css: str = "", rtl: bool | None = None) -> None:
     """Inject the shared FoodWise CSS (and automatic RTL styling when AR is active)."""
-    st.markdown(THEME_CSS, unsafe_allow_html=True)
     if rtl is None:
         rtl = st.session_state.get("fw_lang", "AR") == "AR"
+    chunks = [_strip_style_tags(THEME_CSS)]
     if rtl:
-        st.markdown(RTL_CSS, unsafe_allow_html=True)
+        chunks.append(_strip_style_tags(RTL_CSS))
     if extra_css:
-        st.markdown(extra_css, unsafe_allow_html=True)
+        chunks.append(_strip_style_tags(extra_css))
+    st.markdown("<style>\n" + "\n".join(chunks) + "\n</style>", unsafe_allow_html=True)
 
 
 def hero(badge: str, title: str, subtitle: str, large: bool = False) -> None:

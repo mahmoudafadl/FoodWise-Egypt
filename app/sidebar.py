@@ -84,24 +84,29 @@ section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
 }
 
 section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button {
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 8px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+    background: #232326 !important;
+    border: 1px solid rgba(212, 242, 94, 0.35) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    color: #A0A0A5 !important;
-    transition: background 0.18s ease, color 0.18s ease;
+    color: #D4F25E !important;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button span,
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button svg,
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button * {
+    color: inherit !important;
+    fill: currentColor !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button:hover {
-    background: #2B2B2B !important;
-    color: #D4F25E !important;
-}
-
-section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg {
-    fill: currentColor !important;
-    color: inherit !important;
+    background: #D4F25E !important;
+    border-color: #D4F25E !important;
+    color: #141414 !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {

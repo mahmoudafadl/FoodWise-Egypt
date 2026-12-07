@@ -97,6 +97,26 @@ CARD_CSS = """
 .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"]:hover { background: #FF5A1F !important; }
 .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"]:hover * { color: #FFFFFF !important; }
 
+@media (max-width: 768px) {
+    .st-key-fw_card_ai_cta [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.9rem !important;
+    }
+    .st-key-fw_card_ai_cta [data-testid="stColumn"] {
+        width: 100% !important;
+        flex: none !important;
+    }
+    .st-key-fw_card_ai_cta [data-testid="stMarkdownContainer"] {
+        margin-bottom: 0 !important;
+    }
+    .st-key-fw_card_ai_cta .m-desc {
+        margin-bottom: 0.25rem !important;
+    }
+    .st-key-fw_card_ai_cta a[data-testid="stPageLink-NavLink"] {
+        margin-top: 0.45rem !important;
+    }
+}
 @media (max-width: 640px) {
     .m-top { margin-bottom: 0.85rem; }
     .m-badge { width: 44px; height: 44px; border-radius: 14px; font-size: 1.4rem; }
@@ -110,18 +130,6 @@ CARD_CSS = """
     [class*="st-key-card_"] a[data-testid="stPageLink-NavLink"] {
         padding: 0.55rem 0.9rem;
         border-radius: 12px;
-    }
-    .st-key-fw_card_ai_cta [data-testid="stHorizontalBlock"] {
-        flex-direction: column !important;
-        align-items: stretch !important;
-        gap: 0.75rem !important;
-    }
-    .st-key-fw_card_ai_cta [data-testid="stColumn"] {
-        width: 100% !important;
-        flex: none !important;
-    }
-    .st-key-fw_card_ai_cta .m-desc {
-        margin-bottom: 0.35rem !important;
     }
 }
 </style>
