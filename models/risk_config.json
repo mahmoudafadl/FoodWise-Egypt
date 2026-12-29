@@ -1,6 +1,6 @@
 {
   "model": "LightGBM",
-  "last_data_month": "2026-11-01",
+  "last_data_month": "2026-12-01",
   "oof_range": [
     "2019-06-01",
     "2026-05-01"
