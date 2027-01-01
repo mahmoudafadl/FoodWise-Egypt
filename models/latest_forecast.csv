@@ -1,58 +1,58 @@
 filter_en,category_en,last_data_month,price,pred_mom_pct,pred_price
-Onion,Vegetables & Fruits,2026-12-01,17.24,4.087959177640737,17.94
-Potato,Vegetables & Fruits,2026-12-01,22.47,-7.39409306944228,20.81
-Tomato,Vegetables & Fruits,2026-12-01,30.11,2.5818436226860744,30.89
-Domestic Duck,Poultry & Eggs,2026-12-01,148.76,0.9885017015656034,150.23
-Stored Full Crème White Cheese,Milk & Dairy,2026-12-01,178.23,0.018933424479508014,178.26
-Unpacked Tahina,Grains & Legumes,2026-12-01,172.52,0.5199788023857317,173.42
-Unpacked Halva,Grains & Legumes,2026-12-01,140.27,0.38207128290041703,140.81
-Broad Beans,Grains & Legumes,2026-12-01,57.22,-0.13463992095165075,57.14
-Green Beans,Vegetables & Fruits,2026-12-01,32.0,-0.7814337993933894,31.75
-Citrus,Vegetables & Fruits,2026-12-01,37.96,10.854634139870893,42.08
-Young age buffalo with bones,Red Meats,2026-12-01,432.14,0.32531861409195506,433.55
-Farm Cheese,Milk & Dairy,2026-12-01,100.17,0.27384513451829645,100.44
-Unpacked Pasta,Grains & Legumes,2026-12-01,30.16,0.4329756240201625,30.29
-Black Pepper Grain,Groceries & Spices,2026-12-01,485.73,0.06303082161713806,486.04
-Sun Flower Oil,Oils & Fats,2026-12-01,88.13,0.353869896740735,88.44
-Medium size Cabbag,Vegetables & Fruits,2026-12-01,35.23,-1.6489231526019992,34.65
-Medium size Cucumber,Vegetables & Fruits,2026-12-01,23.65,0.2934582481964218,23.72
-Small size Squash,Vegetables & Fruits,2026-12-01,26.6,-1.3085655648155314,26.25
-Small size Banana,Vegetables & Fruits,2026-12-01,41.89,-5.12169199607155,39.74
-Imported frozen buffalo meat,Red Meats,2026-12-01,311.82,0.4780378640878741,313.31
-Domestic frozen slaughtered white chicken,Poultry & Eggs,2026-12-01,136.51,0.6605469090026173,137.41
-Buffalo Butter,Milk & Dairy,2026-12-01,309.37,0.26234923121746845,310.18
-Unpacked Buffalo butter,Milk & Dairy,2026-12-01,314.61,0.23031220181430584,315.33
-Unpacked Imported Cattle’s Butter,Milk & Dairy,2026-12-01,431.62,0.43915116461131576,433.52
-Packed Honey,Grains & Legumes,2026-12-01,97.52,0.584068923692195,98.09
-Unpacked Rice,Grains & Legumes,2026-12-01,29.41,0.1803561906893546,29.46
-Packed Sugar,Grains & Legumes,2026-12-01,40.35,-0.14637632670927883,40.29
-Cotton Seed Oil,Oils & Fats,2026-12-01,66.61,0.5805190621643926,67.0
-Corn Oil,Oils & Fats,2026-12-01,105.96,0.4366657439347076,106.42
-Garlic,Vegetables & Fruits,2026-12-01,60.5,0.043478046023112414,60.53
-Eggplant,Vegetables & Fruits,2026-12-01,17.74,7.784461909175128,19.12
-Yellow Currot without leaps,Vegetables & Fruits,2026-12-01,26.73,-7.189885951242973,24.81
-Green Papper,Vegetables & Fruits,2026-12-01,32.2,3.5771228524037615,33.35
-Dry Beans,Grains & Legumes,2026-12-01,77.69,-0.0005302209756182382,77.69
-Frozen Macrill fish,Fish & Seafood,2026-12-01,191.63,0.6256956494084868,192.83
-Tilapia Fish,Fish & Seafood,2026-12-01,98.16,0.9072315083843243,99.05
-Frozen Macaroni fish,Fish & Seafood,2026-12-01,145.99,0.4309200148408466,146.62
-Crushed Lentil,Grains & Legumes,2026-12-01,62.69,0.36907409691415166,62.92
-Catefish,Fish & Seafood,2026-12-01,71.92,0.8691956685784573,72.55
-Farm Chicken,Poultry & Eggs,2026-12-01,76.56,3.1156930940694396,78.95
-Domestic Chicken,Poultry & Eggs,2026-12-01,128.53,1.0788925114672192,129.92
-Middle age buffalo & cattle (net meat),Red Meats,2026-12-01,461.57,0.5355471034663101,464.04
-Normal Wheat,Grains & Legumes,2026-12-01,29.38,0.1802790693866298,29.43
-Unpacked Wheat Flour 72%,Grains & Legumes,2026-12-01,24.26,0.49886759601230535,24.38
-Cumin,Groceries & Spices,2026-12-01,369.69,0.4614225259469757,371.4
-Lentil,Grains & Legumes,2026-12-01,51.03,-0.23070725858805688,50.91
-Sheep meat with bones,Red Meats,2026-12-01,460.82,0.4887681910709503,463.07
-Crushed Beans,Grains & Legumes,2026-12-01,52.78,0.30336938314090234,52.94
-Packed White Rice,Grains & Legumes,2026-12-01,38.21,0.09334247603341457,38.25
-Mullet Fish,Fish & Seafood,2026-12-01,202.42,0.41922381006613996,203.27
-Medium size Pidgeon,Poultry & Eggs,2026-12-01,199.09,0.49413647893282664,200.07
-Apricot Jam,Grains & Legumes,2026-12-01,41.84,0.3421688838019997,41.98
-Unpacked Molasses,Grains & Legumes,2026-12-01,53.97,0.5497112217616453,54.27
-Old Roumi Cheese,Milk & Dairy,2026-12-01,301.41,0.010141844366213097,301.44
-Pack of Tea,Grains & Legumes,2026-12-01,10.68,0.13608602804242703,10.69
-Fresh Milk,Milk & Dairy,2026-12-01,36.48,0.0837306619712778,36.51
-Farm Eggs (Single),Poultry & Eggs,2026-12-01,4.05,0.5132408762354393,4.07
+Onion,Vegetables & Fruits,2026-12-01,17.24,3.1653437345131237,17.79
+Potato,Vegetables & Fruits,2026-12-01,22.47,-7.600317005369237,20.76
+Tomato,Vegetables & Fruits,2026-12-01,30.11,1.1792141496285289,30.47
+Domestic Duck,Poultry & Eggs,2026-12-01,148.76,0.7251566960052639,149.84
+Stored Full Crème White Cheese,Milk & Dairy,2026-12-01,178.23,-0.26750436120258225,177.75
+Unpacked Tahina,Grains & Legumes,2026-12-01,172.52,0.08760925140751068,172.67
+Unpacked Halva,Grains & Legumes,2026-12-01,140.27,0.02971494052452892,140.31
+Broad Beans,Grains & Legumes,2026-12-01,57.22,-0.46898596189178254,56.95
+Green Beans,Vegetables & Fruits,2026-12-01,32.0,-2.542400481573946,31.19
+Citrus,Vegetables & Fruits,2026-12-01,37.96,8.643962086019119,41.24
+Young age buffalo with bones,Red Meats,2026-12-01,432.14,0.08466149289528806,432.51
+Farm Cheese,Milk & Dairy,2026-12-01,100.17,0.03318801332162959,100.2
+Unpacked Pasta,Grains & Legumes,2026-12-01,30.16,0.16777659560613076,30.21
+Black Pepper Grain,Groceries & Spices,2026-12-01,485.73,-0.1776262995795286,484.87
+Sun Flower Oil,Oils & Fats,2026-12-01,88.13,0.2856973318615649,88.38
+Medium size Cabbag,Vegetables & Fruits,2026-12-01,35.23,-2.0763169211812755,34.5
+Medium size Cucumber,Vegetables & Fruits,2026-12-01,23.65,-1.2909874200775018,23.34
+Small size Squash,Vegetables & Fruits,2026-12-01,26.6,-3.029212469318969,25.79
+Small size Banana,Vegetables & Fruits,2026-12-01,41.89,-5.337141262542382,39.65
+Imported frozen buffalo meat,Red Meats,2026-12-01,311.82,0.19160007840578372,312.42
+Domestic frozen slaughtered white chicken,Poultry & Eggs,2026-12-01,136.51,0.04090541597089333,136.57
+Buffalo Butter,Milk & Dairy,2026-12-01,309.37,-0.04500215952691213,309.23
+Unpacked Buffalo butter,Milk & Dairy,2026-12-01,314.61,0.14328303084575353,315.06
+Unpacked Imported Cattle’s Butter,Milk & Dairy,2026-12-01,431.62,0.03240187047546809,431.76
+Packed Honey,Grains & Legumes,2026-12-01,97.52,0.274698482283817,97.79
+Unpacked Rice,Grains & Legumes,2026-12-01,29.41,-0.03214618440948526,29.4
+Packed Sugar,Grains & Legumes,2026-12-01,40.35,-0.36662315299712556,40.2
+Cotton Seed Oil,Oils & Fats,2026-12-01,66.61,0.19295604335610936,66.74
+Corn Oil,Oils & Fats,2026-12-01,105.96,0.358841002269931,106.34
+Garlic,Vegetables & Fruits,2026-12-01,60.5,-0.20471018064971175,60.38
+Eggplant,Vegetables & Fruits,2026-12-01,17.74,6.986872501184081,18.98
+Yellow Currot without leaps,Vegetables & Fruits,2026-12-01,26.73,-7.461866531881671,24.74
+Green Papper,Vegetables & Fruits,2026-12-01,32.2,2.7080627655689393,33.07
+Dry Beans,Grains & Legumes,2026-12-01,77.69,-0.28696800665770833,77.47
+Frozen Macrill fish,Fish & Seafood,2026-12-01,191.63,0.3850385282118208,192.37
+Tilapia Fish,Fish & Seafood,2026-12-01,98.16,0.5321034806729283,98.68
+Frozen Macaroni fish,Fish & Seafood,2026-12-01,145.99,0.23064102226527897,146.33
+Crushed Lentil,Grains & Legumes,2026-12-01,62.69,0.12841697571748492,62.77
+Catefish,Fish & Seafood,2026-12-01,71.92,0.5610664407449174,72.32
+Farm Chicken,Poultry & Eggs,2026-12-01,76.56,1.705105190921584,77.87
+Domestic Chicken,Poultry & Eggs,2026-12-01,128.53,0.45925101843549615,129.12
+Middle age buffalo & cattle (net meat),Red Meats,2026-12-01,461.57,0.2948899822696435,462.93
+Normal Wheat,Grains & Legumes,2026-12-01,29.38,-0.04742544414530557,29.37
+Unpacked Wheat Flour 72%,Grains & Legumes,2026-12-01,24.26,0.2196295492712779,24.31
+Cumin,Groceries & Spices,2026-12-01,369.69,0.1454408408244975,370.23
+Lentil,Grains & Legumes,2026-12-01,51.03,-0.7007380604777063,50.67
+Sheep meat with bones,Red Meats,2026-12-01,460.82,0.24811106987428375,461.96
+Crushed Beans,Grains & Legumes,2026-12-01,52.78,-0.0027147697837600513,52.78
+Packed White Rice,Grains & Legumes,2026-12-01,38.21,-0.19309530964867563,38.14
+Mullet Fish,Fish & Seafood,2026-12-01,202.42,0.1785666888694731,202.78
+Medium size Pidgeon,Poultry & Eggs,2026-12-01,199.09,0.2534793577361596,199.59
+Apricot Jam,Grains & Legumes,2026-12-01,41.84,-0.046136416583701594,41.82
+Unpacked Molasses,Grains & Legumes,2026-12-01,53.97,0.29577362162429804,54.13
+Old Roumi Cheese,Milk & Dairy,2026-12-01,301.41,-0.27629594131587715,300.58
+Pack of Tea,Grains & Legumes,2026-12-01,10.68,-0.22601665278100702,10.66
+Fresh Milk,Milk & Dairy,2026-12-01,36.48,-0.15692645922538892,36.42
+Farm Eggs (Single),Poultry & Eggs,2026-12-01,4.05,0.09125161326563302,4.05
